@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'core/theme.dart';
@@ -7,11 +8,13 @@ import 'screens/cart_screen.dart';
 import 'screens/orders_screen.dart';
 import 'screens/account_screen.dart';
 import 'state/cart_store.dart';
+import 'state/wishlist_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await CartStore.instance.load();
   runApp(const TTFLStoreApp());
+  unawaited(WishlistStore.instance.load());
 }
 class TTFLStoreApp extends StatelessWidget {
   const TTFLStoreApp({super.key});
