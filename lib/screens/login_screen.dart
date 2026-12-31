@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../core/api_client.dart';
 import '../core/session_store.dart';
 import '../core/theme.dart';
+import '../state/wishlist_store.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -24,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final access = response['accessToken'], refresh = response['refreshToken'];
       if (access is! String || refresh is! String) throw ApiException('The server did not return a valid sign-in session.');
       await SessionStore.instance.save(accessToken: access, refreshToken: refresh);
+      await WishlistStore.instance.load();
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
