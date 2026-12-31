@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product.dart';
 class CartLine {
   CartLine({required this.product, required this.quantity, this.variationKey, this.variationLabel});
-  final StoreProduct product;
+  StoreProduct product;
   int quantity;
   final String? variationKey, variationLabel;
   ProductVariation? get selectedVariation {
@@ -55,7 +55,7 @@ class CartStore extends ChangeNotifier {
     }
     await _persist(); notifyListeners();
   }
-  Future<void> setQuantity(CartLine line, int quantity) async {
+  Future<void> updateProduct(CartLine line, StoreProduct product) async {\n    line.product = product;\n    line.quantity = line.quantity.clamp(1, product.stock).toInt();\n    await _persist();\n    notifyListeners();\n  }\n  Future<void> setQuantity(CartLine line, int quantity) async {
     if (quantity <= 0) { _lines.removeWhere((item) => item.key == line.key); }
     else { line.quantity = quantity.clamp(1, line.product.stock).toInt(); }
     await _persist(); notifyListeners();
