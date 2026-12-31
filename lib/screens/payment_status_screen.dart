@@ -26,7 +26,8 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> with WidgetsB
   void didChangeAppLifecycleState(AppLifecycleState state) { if (state == AppLifecycleState.resumed) _check(); }
 
   Future<void> _check() async {
-    if (_requestRunning || _status == 'PAID') return;\n    if (widget.reference.isEmpty) { if (mounted) setState(() => _checking = false); return; }
+    if (_requestRunning || _status == 'PAID') return;
+    if (widget.reference.isEmpty) { if (mounted) setState(() => _checking = false); return; }
     _requestRunning = true;
     _timer?.cancel();
     try {
