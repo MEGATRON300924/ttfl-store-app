@@ -499,6 +499,79 @@ class _ProductScreenState extends State<ProductScreen> {
     ]);
   }
 
+  Widget _storeCard(String name, String slug, String? logo, String? banner, List<String> badges) => InkWell(
+    onTap: () => launchUrl(Uri.parse('https://ttflstore.name.ng/store/' + Uri.encodeComponent(slug)), mode: LaunchMode.externalApplication),
+    child: Container(
+      margin: const EdgeInsets.only(top: 18),
+      decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(9)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (banner != null && banner.isNotEmpty)
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+            child: SizedBox(height: 75, width: double.infinity, child: CachedNetworkImage(imageUrl: banner, fit: BoxFit.cover)),
+          ),
+        Padding(
+          padding: const EdgeInsets.all(13),
+          child: Row(children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: StoreColors.cloud100,
+              backgroundImage: logo != null && logo.isNotEmpty ? CachedNetworkImageProvider(logo) : null,
+              child: logo == null || logo.isEmpty ? const Icon(LucideIcons.store) : null,
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+              const Text('Visit store', style: TextStyle(fontSize: 11, color: StoreColors.graphite600)),
+            ])),
+            const Icon(LucideIcons.arrowUpRight, size: 18, color: StoreColors.graphite600),
+          ]),
+        ),
+        if (badges.isNotEmpty)
+          Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: StoreBadges(badges: badges)),
+      ]),
+    ),
+  );
+
+  Widget _sponsoredCard(Map<String,dynamic> campaign) {
+    final type = (campaign['target_type'] ?? '').toString();
+    final title = type == 'STORE' ? (campaign['storeName'] ?? '').toString()
+        : type == 'PRODUCT' ? (campaign['productName'] ?? '').toString()
+        : type == 'SERVICE' ? (campaign['serviceTitle'] ?? '').toString()
+        : (campaign['storeName'] ?? campaign['productName'] ?? campaign['serviceTitle'] ?? '').toString();
+    final slug = type == 'STORE' ? campaign['storeSlug']?.toString()
+        : type == 'PRODUCT' || type == 'COMING_SOON' ? campaign['productSlug']?.toString()
+        : campaign['serviceSlug']?.toString();
+    final route = type == 'STORE' ? '/store/' : type == 'SERVICE' ? '/services/' : '/products/';
+    final logo = campaign['storeLogoUrl']?.toString();
+    return InkWell(
+      onTap: slug == null || slug.isEmpty ? null : () => launchUrl(
+        Uri.parse('https://ttflstore.name.ng' + route + Uri.encodeComponent(slug)),
+        mode: LaunchMode.externalApplication,
+      ),
+      child: Container(
+        margin: const EdgeInsets.only(top: 7),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(8)),
+        child: Row(children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: StoreColors.cloud100,
+            backgroundImage: logo != null && logo.isNotEmpty ? CachedNetworkImageProvider(logo) : null,
+            child: logo == null || logo.isEmpty ? const Icon(LucideIcons.store, size: 18) : null,
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+            const Text('Paid placement', style: TextStyle(fontSize: 10, color: StoreColors.graphite600)),
+          ])),
+          const Icon(LucideIcons.arrowRight, size: 16),
+        ]),
+      ),
+    );
+  }
+
+
 }
 
 class _StoreCaution extends StatelessWidget {
@@ -581,21 +654,6 @@ class _StatusBadge extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(3)),
     child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .5)),
-  );
-}
-class _MetaPill extends StatelessWidget {
-  const _MetaPill({required this.text, this.icon});
-  final String text;
-  final IconData? icon;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-    decoration: BoxDecoration(color: StoreColors.cloud100, borderRadius: BorderRadius.circular(5)),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [
-      if (icon != null) Icon(icon, size: 12, color: StoreColors.graphite600),
-      if (icon != null) const SizedBox(width: 4),
-      Text(text, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: StoreColors.graphite700)),
-    ]),
   );
 }
 class _DeliveryEstimate extends StatelessWidget {
