@@ -37,6 +37,8 @@ class CartLine {
       'vendor': {'storeName': product.vendorName, 'storeSlug': product.vendorSlug, 'verified': product.vendorVerified, 'location': product.location},
       'category': {'name': product.categoryName, 'slug': product.categorySlug},
       'comingSoon': product.comingSoon,
+      'sponsored': product.sponsored,
+      'sellingMethodUnavailable': product.sellingMethodUnavailable,
       'externalUrl': product.externalUrl,
       'whatsappNumber': product.whatsappNumber,
       'estimatedDeliveryDays': product.estimatedDeliveryDays,
