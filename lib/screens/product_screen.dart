@@ -68,10 +68,7 @@ class _ProductScreenState extends State<ProductScreen> {
   Widget build(BuildContext context) {
     final product = _product;
     return Scaffold(
-      appBar: AppBar(title: const Text('Product details'), actions: [
-        IconButton(onPressed: () {}, icon: const Icon(LucideIcons.heart)),
-        const SizedBox(width: 4),
-      ]),
+      appBar: AppBar(title: const Text('Product details')),
       body: _loading ? const Center(child: CircularProgressIndicator(color: StoreColors.ink))
           : _error != null ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(_error!, textAlign: TextAlign.center), TextButton(onPressed: _load, child: const Text('Try again')),
@@ -116,10 +113,12 @@ class _ProductScreenState extends State<ProductScreen> {
                   Text(_quantity.toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
                   IconButton(onPressed: _quantity < product.stock ? () => setState(() => _quantity++) : null, icon: const Icon(LucideIcons.plus, size: 17)),
                 ]),
-                const Divider(height: 26),
-                const Text('Description', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 8),
-                SelectableText(product.description.isEmpty ? 'No description provided.' : product.description, style: const TextStyle(fontSize: 13.5, height: 1.55, color: StoreColors.graphite700)),
+                if (product.description.trim().isNotEmpty) ...[
+                  const Divider(height: 26),
+                  const Text('Description', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  SelectableText(product.description, style: const TextStyle(fontSize: 13.5, height: 1.55, color: StoreColors.graphite700)),
+                ],
                 if (product.specifications.isNotEmpty) ...[
                   const SizedBox(height: 22), const Text('Specifications', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 8),
