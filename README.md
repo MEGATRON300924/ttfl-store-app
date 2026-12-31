@@ -1,83 +1,38 @@
-# TTFL Store App
+# TTFL Store — Flutter Android app
 
-Native TTFL Store marketplace client built with React Native, Expo, Expo Router and EAS.
+This repository is being migrated from the previous Expo client to a native Flutter Android application. The Flutter project is at the repository root.
 
-## Product direction
+## Requirements
 
-The mobile app mirrors the TTFL Store webstore identity: graphite/white marketplace surfaces, ember orange CTAs, dense commerce cards, familiar marketplace navigation and no generic glassmorphism/neon AI styling.
+- Flutter stable SDK (Dart 3.5 or newer)
+- Android Studio or Android SDK command-line tools
+- Android SDK platform tools and a configured Android device/emulator
+- Java 17
 
-## Architecture
+## Build on Windows
 
-- Android-first and iOS-ready.
-- Same TTFL Store backend and TTFL customer accounts as web.
-- No separate mobile database or customer account system.
-- SecureStore access/refresh sessions.
-- Product discovery, categories, search, sorting, cart, checkout/Paystack, orders, tracking, wishlist, vendor storefronts and account tools.
-- Native notification center plus Expo push registration and actionable deep links.
-- Vendor dashboard entry point with native order summary and links to the full seller tools.
-- Web marketplace links are normalized into native Expo Router routes where supported.
+1. Install Flutter and Android Studio.
+2. Extract this repository ZIP.
+3. Open the extracted folder in PowerShell or File Explorer.
+4. Run build_android.bat (or run build_android.ps1 from PowerShell).
 
-## Development
+The script creates the Android platform scaffolding if it is missing, resolves packages, generates the launcher icon from the existing TTFL Store app icon, runs static analysis and tests, and builds a release APK.
 
-1. Copy `.env.example` to `.env`.
-2. Set `EXPO_PUBLIC_API_URL` to `https://ttfl-store-backend.onrender.com` or your development backend.
-3. Run `npm install`.
-4. Run `npm start`.
+APK output: build/app/outputs/flutter-apk/app-release.apk
 
-Checks:
+## API
 
-- `npm run typecheck`
-- `npm run lint`
+The app uses the existing TTFL Store backend. The default API origin is:
+https://ttfl-store-backend-af5u.onrender.com
 
-## EAS
+To override it for a build, pass:
+--dart-define=TTFL_API_URL=https://your-api-origin
 
-The project is configured for EAS in `eas.json`.
+Do not place Paystack secret keys in this app. Checkout is initialized and verified by the existing TTFL Store backend. The app only opens the backend-provided Paystack checkout URL and checks the existing order verification endpoint.
 
-Preview Android build:
+## Accuracy policy
 
-`npx eas build --platform android --profile preview`
-
-Production Android build:
-
-`npx eas build --platform android --profile production`
-
-Production iOS build:
-
-`npx eas build --platform ios --profile production`
-
-If the Expo project has not yet been linked to EAS, run `npx eas init` once from this repository. Do not invent a project ID in source; EAS will associate the project with the account/project during initialization.
-
-## Notifications
-
-The app registers Expo push tokens with the TTFL Store backend at `/api/notifications/devices`.
-
-The backend now also exposes:
-
-- `GET /api/notifications/` — notification center
-- `PATCH /api/notifications/:id/read` — mark one notification read
-- `POST /api/notifications/read-all` — mark all notifications read
-- `POST /api/notifications/devices` — register a device
-- `DELETE /api/notifications/devices` — disable a device
-
-Order creation, successful payment and vendor order-status changes create customer notification records and send push notifications when a registered device is available.
-
-## Deep linking
-
-Supported custom scheme:
-
-- `ttflstore://app/product/example-product`
-- `ttflstore://app/vendor/example-store`
-- `ttflstore://app/orders/TTFL-12345`
-
-Supported web links include:
-
-- `https://ttflstore.name.ng/products/example-product`
-- `https://ttflstore.name.ng/store/example-store`
-- `https://ttflstore.name.ng/orders/TTFL-12345/confirm?reference=PAYMENT_REFERENCE`
-- `https://ttflstore.name.ng/payment/callback?reference=PAYMENT_REFERENCE&orderNumber=TTFL-12345`
-
-Notification payloads can include a `url` field and use the same native routing layer.
-
-## Important
-
-HTTPS App Links and iOS Universal Links still require the final production association files/signing configuration on the web and app side. The repository keeps the native intent configuration in place without guessing production signing identifiers.
+- Product, category, vendor, price, stock, order and campaign content must come from the TTFL Store API.
+- Do not add demo products, fabricated prices, fabricated stores, fake reviews, or decorative placeholder business content.
+- Use the existing TTFL Store brand assets and Lucide icon family. Missing product photography is represented by a neutral image-state icon, not invented imagery.
+- Payment is not considered successful until the backend reports the order as paid.
