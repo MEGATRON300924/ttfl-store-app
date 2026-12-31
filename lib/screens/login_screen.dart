@@ -4,6 +4,8 @@ import '../core/api_client.dart';
 import '../core/session_store.dart';
 import '../core/theme.dart';
 import '../state/wishlist_store.dart';
+import 'register_screen.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -58,7 +60,19 @@ class _LoginScreenState extends State<LoginScreen> {
       SizedBox(width: double.infinity, child: FilledButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Sign in securely'))),
       const SizedBox(height: 15),
       const Row(children: [Icon(LucideIcons.shieldCheck, size: 16, color: StoreColors.green), SizedBox(width: 8), Expanded(child: Text('Your sign-in is secured and your session is stored on this device.', style: TextStyle(fontSize: 11, color: StoreColors.graphite600)))]),
-      const SizedBox(height: 20),
+      Align(alignment: Alignment.centerRight, child: TextButton(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ForgotPasswordScreen())),
+        child: const Text('Forgot password?'),
+      )),
+      const SizedBox(height: 10),
+      SizedBox(width: double.infinity, child: OutlinedButton(
+        onPressed: () async {
+          final created = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const RegisterScreen()));
+          if (created == true && context.mounted) Navigator.of(context).pop(true);
+        },
+        child: const Text('Create an account'),
+      )),
+      const SizedBox(height: 12),
       Center(child: TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Back to shopping'))),
     ])))),
   );
