@@ -269,10 +269,7 @@ class _ProductScreenState extends State<ProductScreen> {
                             _MetaPill(text: product.condition),
                             if (product.location != null && product.location!.isNotEmpty)
                               _MetaPill(icon: LucideIcons.mapPin, text: product.location!),
-                            _MetaPill(
-                              icon: product.sellingMethod == 'EXTERNAL_LINK' ? LucideIcons.externalLink : product.sellingMethod == 'WHATSAPP' ? LucideIcons.messageCircle : LucideIcons.shieldCheck,
-                              text: product.sellingMethod == 'EXTERNAL_LINK' ? "Sold on seller's site" : product.sellingMethod == 'WHATSAPP' ? 'Sold via WhatsApp' : 'TTFL Store checkout',
-                            ),
+                            _SellingMethodPill(method: product.sellingMethod),
                           ]),
                           if (!product.comingSoon) ...[
                             const SizedBox(height: 14),
@@ -284,11 +281,13 @@ class _ProductScreenState extends State<ProductScreen> {
                             ),
                           ],
                           if (product.variations.isNotEmpty) ...[
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 12),
+                            Text(formatMoney(_price, product.currency), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: StoreColors.ink)),
+                            const SizedBox(height: 12),
                             const Text('Choose an option', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                             const SizedBox(height: 9),
                             Wrap(spacing: 8, runSpacing: 8, children: product.variations.map((variation) => ChoiceChip(
-                              label: Text(variation.label),
+                              label: Text(variation.label + ' · ' + formatMoney(variation.price, product.currency)),
                               selected: _variation?.key == variation.key,
                               onSelected: (_) {
                                 setState(() { _variation = variation; _imageIndex = 0; });
@@ -297,7 +296,7 @@ class _ProductScreenState extends State<ProductScreen> {
                               selectedColor: StoreColors.danfo,
                             )).toList()),
                           ],
-                          if (product.sellingMethod == 'CHECKOUT' && product.stock > 0 && !product.comingSoon) ...[
+                          if (product.sellingMethod == 'CHECKOUT' && product.stock > 0 && product.status == 'ACTIVE' && !product.comingSoon) ...[
                             const SizedBox(height: 18),
                             Row(children: [
                               const Text('Quantity', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
@@ -320,7 +319,7 @@ class _ProductScreenState extends State<ProductScreen> {
                           ),
                           if (product.specifications['_productType'] == 'pre-order' && !product.comingSoon)
                             _PreOrderInfo(specifications: product.specifications),
-                          if (product.stock <= 0 && !product.comingSoon) const Padding(
+                          if ((product.stock <= 0 || product.status == 'OUT_OF_STOCK') && !product.comingSoon) const Padding(
                             padding: EdgeInsets.only(top: 18),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text('SOLD OUT', style: TextStyle(color: StoreColors.red, fontWeight: FontWeight.w900, letterSpacing: 1)),
@@ -336,7 +335,7 @@ class _ProductScreenState extends State<ProductScreen> {
                               ComingSoonWaitlist(productId: product.id, productName: product.name),
                           ],
                           if (!product.comingSoon && !product.sellingMethodUnavailable)
-                            ProductAlerts(productId: product.id, productName: product.name, currentPrice: product.price, outOfStock: product.stock <= 0),
+                            ProductAlerts(productId: product.id, productName: product.name, currentPrice: product.price, outOfStock: product.stock <= 0 || product.status == 'OUT_OF_STOCK'),
                           if (caution) _StoreCaution(storeSlug: storeSlug),
                           if (storeSlug.isNotEmpty) _storeCard(storeName, storeSlug, storeLogo, storeBanner, badges),
                           if (product.description.trim().isNotEmpty) ...[
@@ -524,6 +523,37 @@ class _ProductScreenState extends State<ProductScreen> {
       ),
     );
   }
+}
+
+class _SellingMethodPill extends StatelessWidget {
+  const _SellingMethodPill({required this.method});
+  final String method;
+  @override
+  Widget build(BuildContext context) {
+    final label = method == 'EXTERNAL_LINK' ? "Sold on seller's site" : method == 'WHATSAPP' ? 'Sold via WhatsApp' : 'TTFL Store checkout';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(color: StoreColors.cloud100, borderRadius: BorderRadius.circular(5)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (method == 'EXTERNAL_LINK') const Icon(LucideIcons.externalLink, size: 12, color: StoreColors.graphite600),
+        if (method == 'CHECKOUT') const Icon(LucideIcons.shieldCheck, size: 12, color: StoreColors.graphite600),
+        if (method == 'WHATSAPP') SizedBox(width: 12, height: 12, child: SvgPicture.asset('assets/whatsapp.svg')),
+        const SizedBox(width: 4),
+        Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: StoreColors.graphite700)),
+      ]),
+    );
+  }
+}
+
+String _countdown(DateTime availableAt) {
+  final remaining = availableAt.difference(DateTime.now());
+  if (remaining.isNegative) return 'Launching soon';
+  final days = remaining.inDays;
+  final hours = remaining.inHours.remainder(24);
+  final minutes = remaining.inMinutes.remainder(60);
+  if (days > 0) return 'Available in ' + days.toString() + 'd ' + hours.toString() + 'h';
+  if (hours > 0) return 'Available in ' + hours.toString() + 'h ' + minutes.toString() + 'm';
+  return 'Available in ' + minutes.toString() + 'm';
 }
 
 class _StatusBadge extends StatelessWidget {
