@@ -68,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
         : results[10]['items'] is List ? results[10]['items'] as List
         : results[10]['data'] is List ? results[10]['data'] as List : const [];
     setState(() {
-      _flash = flash.whereType<Map>().map((e) {
+      _flash = flash.whereType<Map>().where((e) => e['blackFriday'] != true).map((e) {
         final item = Map<String,dynamic>.from(e);
         return StoreProduct.fromJson({
           'id': item['productId'] ?? item['id'], 'slug': item['slug'], 'name': item['name'],
@@ -78,7 +78,10 @@ class _HomeScreenState extends State<HomeScreen> {
           'vendor': {'storeName': item['storeName'], 'storeSlug': item['storeSlug'], 'verified': item['verified'] == true},
         });
       }).toList();
-      _blackFriday = campaign['isLive'] == true ? flash.whereType<Map>().where((e) => e['blackFriday'] == true).map((e) {\n        final item = Map<String,dynamic>.from(e);\n        return StoreProduct.fromJson({'id': item['productId'] ?? item['id'], 'slug': item['slug'], 'name': item['name'], 'price': item['salePrice'] ?? item['price'], 'previousPrice': item['price'], 'currency': '₦', 'stock': 0, 'sellingMethod': 'CHECKOUT', 'images': item['imageUrl'] is String ? [{'url': item['imageUrl'], 'position': 0}] : [], 'vendor': {'storeName': item['storeName'], 'storeSlug': item['storeSlug'], 'verified': item['verified'] == true}});\n      }).toList() : [];
+      _blackFriday = campaign['isLive'] == true ? flash.whereType<Map>().where((e) => e['blackFriday'] == true).map((e) {
+        final item = Map<String,dynamic>.from(e);
+        return StoreProduct.fromJson({'id': item['productId'] ?? item['id'], 'slug': item['slug'], 'name': item['name'], 'price': item['salePrice'] ?? item['price'], 'previousPrice': item['price'], 'currency': '₦', 'stock': 0, 'sellingMethod': 'CHECKOUT', 'images': item['imageUrl'] is String ? [{'url': item['imageUrl'], 'position': 0}] : [], 'vendor': {'storeName': item['storeName'], 'storeSlug': item['storeSlug'], 'verified': item['verified'] == true}});
+      }).toList() : [];
       _sponsored = sponsored.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList();
       _events = events.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList();
       _trending = trending.where((p) => !p.comingSoon).take(12).toList();
@@ -242,7 +245,31 @@ class _HomeScreenState extends State<HomeScreen> {
     )),
   ]);
 
-  Widget _eventsSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [\n    const SectionHeader(title: 'Events & Opportunities', subtitle: 'Trade fairs, exhibitions and opportunities for vendors and customers'),\n    SizedBox(height: 168, child: ListView.separated(padding: const EdgeInsets.symmetric(horizontal: 16), scrollDirection: Axis.horizontal, itemCount: _events.length, separatorBuilder: (_, __) => const SizedBox(width: 10), itemBuilder: (_, i) {\n      final event = _events[i];\n      final partner = event['partner'] is Map ? Map<String,dynamic>.from(event['partner']) : <String,dynamic>{};\n      final date = event['startsAt'] is String ? DateTime.tryParse(event['startsAt'] as String)?.toLocal() : null;\n      return InkWell(onTap: () => launchUrl(Uri.parse('https://ttflstore.name.ng/events/' + (event['slug'] ?? '').toString()), mode: LaunchMode.externalApplication), child: Container(width: 245, padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(9)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [\n        Row(children: [const Icon(LucideIcons.calendarDays, size: 15, color: StoreColors.graphite600), const SizedBox(width: 5), Text(date == null ? (event['eventType'] ?? '').toString() : date.toString().split(' ').first, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: StoreColors.graphite600))]),\n        const Spacer(), Text((event['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),\n        const SizedBox(height: 6), Text((partner['organizationName'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: StoreColors.graphite600)),\n        const SizedBox(height: 5), Text((event['audience'] ?? '').toString(), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: StoreColors.green)),\n      ])));\n    })),\n  ]);\n\n  Widget _sponsoredSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [\n    const SectionHeader(title: 'Sponsored stores', subtitle: 'Businesses promoting themselves on TTFL Store'),\n    Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Column(children: _sponsored.take(4).map((campaign) => InkWell(onTap: () => launchUrl(Uri.parse('https://ttflstore.name.ng/store/' + (campaign['storeSlug'] ?? '').toString()), mode: LaunchMode.externalApplication), child: Container(margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(9)), child: Row(children: [\n      CircleAvatar(radius: 23, backgroundColor: StoreColors.cloud100, backgroundImage: campaign['storeLogoUrl'] is String ? CachedNetworkImageProvider(campaign['storeLogoUrl'] as String) : null, child: campaign['storeLogoUrl'] is String ? null : const Icon(LucideIcons.store)),\n      const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text((campaign['storeName'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 4), const Row(children: [Icon(LucideIcons.megaphone, size: 13, color: StoreColors.graphite600), SizedBox(width: 4), Text('Sponsored', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: StoreColors.graphite600))])])),\n      if (campaign['storeVerified'] == true) const Icon(LucideIcons.badgeCheck, size: 17, color: StoreColors.green), const Icon(LucideIcons.arrowRight, size: 17, color: StoreColors.graphite400),\n    ])))).toList())),\n  ]);\n\n  Widget _storeSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _eventsSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const SectionHeader(title: 'Events & Opportunities', subtitle: 'Trade fairs, exhibitions and opportunities for vendors and customers'),
+    SizedBox(height: 168, child: ListView.separated(padding: const EdgeInsets.symmetric(horizontal: 16), scrollDirection: Axis.horizontal, itemCount: _events.length, separatorBuilder: (_, __) => const SizedBox(width: 10), itemBuilder: (_, i) {
+      final event = _events[i];
+      final partner = event['partner'] is Map ? Map<String,dynamic>.from(event['partner']) : <String,dynamic>{};
+      final date = event['startsAt'] is String ? DateTime.tryParse(event['startsAt'] as String)?.toLocal() : null;
+      return InkWell(onTap: () => launchUrl(Uri.parse('https://ttflstore.name.ng/events/' + (event['slug'] ?? '').toString()), mode: LaunchMode.externalApplication), child: Container(width: 245, padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(9)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [const Icon(LucideIcons.calendarDays, size: 15, color: StoreColors.graphite600), const SizedBox(width: 5), Text(date == null ? (event['eventType'] ?? '').toString() : date.toString().split(' ').first, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: StoreColors.graphite600))]),
+        const Spacer(), Text((event['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6), Text((partner['organizationName'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: StoreColors.graphite600)),
+        const SizedBox(height: 5), Text((event['audience'] ?? '').toString(), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: StoreColors.green)),
+      ])));
+    })),
+  ]);
+
+  Widget _sponsoredSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const SectionHeader(title: 'Sponsored stores', subtitle: 'Businesses promoting themselves on TTFL Store'),
+    Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Column(children: _sponsored.take(4).map((campaign) => InkWell(onTap: () => launchUrl(Uri.parse('https://ttflstore.name.ng/store/' + (campaign['storeSlug'] ?? '').toString()), mode: LaunchMode.externalApplication), child: Container(margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(9)), child: Row(children: [
+      CircleAvatar(radius: 23, backgroundColor: StoreColors.cloud100, backgroundImage: campaign['storeLogoUrl'] is String ? CachedNetworkImageProvider(campaign['storeLogoUrl'] as String) : null, child: campaign['storeLogoUrl'] is String ? null : const Icon(LucideIcons.store)),
+      const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text((campaign['storeName'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 4), const Row(children: [Icon(LucideIcons.megaphone, size: 13, color: StoreColors.graphite600), SizedBox(width: 4), Text('Sponsored', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: StoreColors.graphite600))])])),
+      if (campaign['storeVerified'] == true) const Icon(LucideIcons.badgeCheck, size: 17, color: StoreColors.green), const Icon(LucideIcons.arrowRight, size: 17, color: StoreColors.graphite400),
+    ])))).toList())),
+  ]);
+
+  Widget _storeSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const SectionHeader(title: 'Featured stores', subtitle: 'Stores selected by TTFL Store'),
     SizedBox(height: 112, child: ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16), scrollDirection: Axis.horizontal,
