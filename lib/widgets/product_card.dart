@@ -8,6 +8,7 @@ import '../core/session_store.dart';
 import '../models/product.dart';
 import '../core/theme.dart';
 import '../state/cart_store.dart';
+import '../state/wishlist_store.dart';
 import '../screens/cart_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/product_screen.dart';
@@ -23,88 +24,85 @@ class ProductCard extends StatefulWidget {
 }
 
 class _ProductCardState extends State<ProductCard> {
-  bool _busy = false, _wishlisted = false;
+  bool _busy = false;
   final _api = ApiClient();
 
   Future<void> _toggleWishlist() async {
     if (await SessionStore.instance.accessToken == null) {
       if (!mounted) return;
       await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const LoginScreen()));
+      await WishlistStore.instance.load();
       if (await SessionStore.instance.accessToken == null) return;
     }
     try {
-      if (_wishlisted) {
-        await _api.delete('/api/wishlist/' + Uri.encodeComponent(widget.product.id), auth: true);
-      } else {
-        await _api.post('/api/wishlist', auth: true, body: {'productId': widget.product.id});
-      }
-      if (mounted) setState(() => _wishlisted = !_wishlisted);
+      await WishlistStore.instance.toggle(widget.product.id);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error is ApiException ? error.message : 'Could not update your wishlist.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error is ApiException ? error.message : 'Could not update your wishlist.')),
+      );
     }
   }
 
-  Future<void> _addToCart({required bool openCart}) async {
+  Future<void> _purchase({required bool openCart}) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
       final response = await _api.get('/api/products/' + Uri.encodeComponent(widget.product.slug));
-      final raw = response['product'] is Map ? Map<String,dynamic>.from(response['product']) : response;
+      final raw = response['product'] is Map
+          ? Map<String,dynamic>.from(response['product']) : response;
       final product = StoreProduct.fromJson(raw);
       if (raw['status'] != 'ACTIVE' || product.stock <= 0 || product.comingSoon || product.sellingMethod != 'CHECKOUT') {
         throw ApiException('This product is not currently available for checkout.');
       }
       await CartStore.instance.add(product);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added to cart')));
       if (openCart) {
-        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CartScreen(onShop: () => Navigator.of(context).pop())));
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => CartScreen(onShop: () => Navigator.of(context).pop()),
+        ));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added to cart')));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error is ApiException ? error.message : 'Could not add this product to your cart.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error is ApiException ? error.message : 'Could not add this product to your cart.')),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _openSellerAction() async {
+  Future<void> _contactSeller() async {
     final product = widget.product;
-    if (product.sellingMethod == 'WHATSAPP') {
-      final digits = (product.whatsappNumber ?? '').replaceAll(RegExp(r'\D'), '');
-      if (digits.isEmpty) return;
-      final phone = digits.startsWith('0') ? '234' + digits.substring(1) : digits;
-      final message = Uri.encodeComponent('Hi, I\'m interested in "' + product.name + '" on TTFL Store.');
-      await launchUrl(Uri.parse('https://wa.me/' + phone + '?text=' + message), mode: LaunchMode.externalApplication);
-    } else if (product.externalUrl != null && product.externalUrl!.isNotEmpty) {
-      final uri = Uri.tryParse(product.externalUrl!);
-      if (uri != null && ['https', 'http'].contains(uri.scheme)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-    }
+    final number = (product.whatsappNumber ?? '').replaceAll(RegExp(r'\D'), '');
+    if (number.isEmpty) return;
+    final normalized = number.startsWith('0') ? '234' + number.substring(1) : number;
+    final message = Uri.encodeComponent('Hi, I\'m interested in "' + product.name + '" on TTFL Store.');
+    await launchUrl(
+      Uri.parse('https://wa.me/' + normalized + '?text=' + message),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
     final discount = product.previousPrice != null && product.previousPrice! > product.price
-        ? ((1 - product.price / product.previousPrice!) * 100).round() : 0;
-    final isCheckout = product.sellingMethod == 'CHECKOUT' && !product.comingSoon;
-    final hasSellerAction = product.sellingMethod == 'WHATSAPP'
-        ? (product.whatsappNumber?.isNotEmpty ?? false)
-        : product.sellingMethod == 'EXTERNAL_LINK'
-            ? (product.externalUrl?.isNotEmpty ?? false) : false;
+        ? ((1 - product.price / product.previousPrice!) * 100).round() : null;
+    final deliveryDate = DateTime.now().add(Duration(days: product.estimatedDeliveryDays ?? 7));
+    final deliveryText = DateFormat('EEE, d MMM', 'en_NG').format(deliveryDate);
 
     return SizedBox(
       width: 164,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(slug: product.slug))),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: Stack(children: [
-                Positioned.fill(
+          AspectRatio(
+            aspectRatio: 1,
+            child: Stack(children: [
+              Positioned.fill(
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(slug: product.slug))),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: product.imageUrl == null
@@ -117,53 +115,120 @@ class _ProductCardState extends State<ProductCard> {
                           ),
                   ),
                 ),
-                if (discount > 0) Positioned(left: 7, bottom: 7, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), color: const Color(0xFFE5484D), child: Text('-' + discount.toString() + '%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)))),
-                if (product.comingSoon) Positioned(left: 7, bottom: 7, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), color: StoreColors.ink, child: const Text('COMING SOON', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 9)))),
-              ]),
-            ),
+              ),
+              if (product.sponsored)
+                const Positioned(left: 7, top: 7, child: _ProductBadge(label: 'Sponsored')),
+              if (discount != null)
+                Positioned(bottom: 7, right: 7, child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                  decoration: BoxDecoration(color: const Color(0xFFE5484D), borderRadius: BorderRadius.circular(4)),
+                  child: Text('-' + discount.toString() + '%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)),
+                )),
+              Positioned(
+                right: 7, top: 7,
+                child: AnimatedBuilder(
+                  animation: WishlistStore.instance,
+                  builder: (_, __) {
+                    final liked = WishlistStore.instance.contains(product.id);
+                    return Material(
+                      color: Colors.white.withValues(alpha: .95),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _toggleWishlist,
+                        child: Padding(
+                          padding: const EdgeInsets.all(7),
+                          child: Icon(liked ? LucideIcons.heart : LucideIcons.heart, size: 15, color: liked ? const Color(0xFFE5484D) : StoreColors.graphite700),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              if (product.sellingMethod == 'WHATSAPP' || product.sellingMethod == 'EXTERNAL_LINK')
+                Positioned(
+                  right: 7, bottom: 7,
+                  child: Container(
+                    width: 28, height: 28,
+                    decoration: BoxDecoration(
+                      color: product.sellingMethod == 'WHATSAPP' ? const Color(0xFF25D366) : Colors.white.withValues(alpha: .95),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(product.sellingMethod == 'WHATSAPP' ? LucideIcons.messageCircle : LucideIcons.externalLink, size: 15, color: product.sellingMethod == 'WHATSAPP' ? Colors.white : StoreColors.graphite700),
+                  ),
+                ),
+            ]),
           ),
-          const SizedBox(height: 8),
           InkWell(
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(slug: product.slug))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(formatMoney(product.price, product.currency), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: StoreColors.ink)),
-              if (product.previousPrice != null && product.previousPrice! > product.price)
-                Text(formatMoney(product.previousPrice!, product.currency), style: const TextStyle(fontSize: 11, color: StoreColors.graphite400, decoration: TextDecoration.lineThrough)),
+              const SizedBox(height: 8),
+              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Flexible(child: Text(formatMoney(product.price, product.currency), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: StoreColors.ink))),
+                if (product.previousPrice != null && product.previousPrice! > product.price) ...[
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(formatMoney(product.previousPrice!, product.currency), style: const TextStyle(fontSize: 10, color: StoreColors.graphite400, decoration: TextDecoration.lineThrough))),
+                ],
+              ]),
               const SizedBox(height: 3),
               Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.25, fontWeight: FontWeight.w600, color: StoreColors.graphite900)),
               if ((product.rating ?? 0) > 0 || product.reviewCount > 0) ...[
                 const SizedBox(height: 5),
-                Row(children: [const Icon(LucideIcons.star, size: 13, color: Color(0xFFB8860B)), const SizedBox(width: 4), Text((product.rating ?? 0).toStringAsFixed(1) + ' (' + product.reviewCount.toString() + ')', style: const TextStyle(fontSize: 11, color: StoreColors.graphite600))]),
+                Row(children: [
+                  const Icon(LucideIcons.star, size: 13, color: Color(0xFFB8860B)),
+                  const SizedBox(width: 4),
+                  Text((product.rating ?? 0).toString() + ' (' + product.reviewCount.toString() + ')', style: const TextStyle(fontSize: 11, color: StoreColors.graphite600)),
+                ]),
               ],
+              const SizedBox(height: 5),
+              Text('Delivery by $deliveryText', style: const TextStyle(fontSize: 10.5, color: StoreColors.graphite600)),
               if (product.vendorName != null) ...[
                 const SizedBox(height: 5),
-                Row(children: [if (product.vendorVerified) const Icon(LucideIcons.badgeCheck, size: 13, color: StoreColors.green), const SizedBox(width: 3), Expanded(child: Text(product.vendorName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: StoreColors.graphite600)))]),
+                Row(children: [
+                  if (product.vendorVerified) const Icon(LucideIcons.badgeCheck, size: 13, color: StoreColors.green),
+                  const SizedBox(width: 3),
+                  Expanded(child: Text(product.vendorName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: StoreColors.graphite600))),
+                  if (product.location != null) Text(' · ' + product.location!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, color: StoreColors.graphite400)),
+                ]),
               ],
             ]),
           ),
-          if (isCheckout) ...[
+          if (!product.comingSoon && product.sellingMethod == 'CHECKOUT') ...[
             const SizedBox(height: 8),
-            SizedBox(width: double.infinity, height: 34, child: OutlinedButton(
-              onPressed: _busy ? null : () => _addToCart(openCart: false),
-              style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, side: const BorderSide(color: StoreColors.graphite400)),
-              child: _busy ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(LucideIcons.shoppingCart, size: 13), SizedBox(width: 5), Text('Add to cart', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800))]),
-            )),
-            const SizedBox(height: 5),
             SizedBox(width: double.infinity, height: 34, child: FilledButton(
-              onPressed: _busy ? null : () => _addToCart(openCart: true),
-              style: FilledButton.styleFrom(padding: EdgeInsets.zero, backgroundColor: StoreColors.ink),
+              onPressed: _busy ? null : () => _purchase(openCart: true),
+              style: FilledButton.styleFrom(padding: EdgeInsets.zero, backgroundColor: StoreColors.danfo, foregroundColor: StoreColors.ink),
               child: const Text('Buy now', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
             )),
-          ] else if (hasSellerAction) ...[
+            const SizedBox(height: 5),
+            SizedBox(width: double.infinity, height: 34, child: OutlinedButton(
+              onPressed: _busy ? null : () => _purchase(openCart: false),
+              style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, side: const BorderSide(color: StoreColors.graphite400)),
+              child: _busy ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(LucideIcons.shoppingCart, size: 13), SizedBox(width: 5), Text('Add to cart', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+              ]),
+            )),
+          ] else if (!product.comingSoon && product.sellingMethod == 'WHATSAPP') ...[
             const SizedBox(height: 8),
             SizedBox(width: double.infinity, height: 36, child: FilledButton(
-              onPressed: _openSellerAction,
-              style: FilledButton.styleFrom(padding: EdgeInsets.zero, backgroundColor: product.sellingMethod == 'WHATSAPP' ? const Color(0xFF25D366) : StoreColors.ink),
-              child: Text(product.sellingMethod == 'WHATSAPP' ? 'Contact seller on WhatsApp' : 'Buy from seller', textAlign: TextAlign.center, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800)),
+              onPressed: (product.whatsappNumber?.isNotEmpty ?? false) ? _contactSeller : null,
+              style: FilledButton.styleFrom(padding: EdgeInsets.zero, backgroundColor: const Color(0xFF25D366)),
+              child: const Text('Contact seller on WhatsApp', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800)),
             )),
           ],
         ],
       ),
     );
   }
+}
+
+class _ProductBadge extends StatelessWidget {
+  const _ProductBadge({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: .95), borderRadius: BorderRadius.circular(12), border: Border.all(color: StoreColors.line)),
+    child: Text(label, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: StoreColors.graphite700)),
+  );
 }
