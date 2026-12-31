@@ -25,6 +25,8 @@ jobs:
           cache: true
       - name: Generate Android platform project
         run: flutter create --platforms=android --org ng.name.ttflstore --project-name app --no-pub .
+      - name: Set Android app display name
+        run: pwsh -File tool/patch_android_manifest.ps1
       - name: Resolve dependencies
         run: flutter pub get
       - name: Generate app launcher icons
