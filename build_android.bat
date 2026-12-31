@@ -3,7 +3,7 @@ setlocal
 where flutter >nul 2>nul
 if errorlevel 1 (
   echo Flutter SDK was not found. Install Flutter and add flutter\bin to PATH.
-  pause
+  if not "%CI%"=="true" pause
   exit /b 1
 )
 if not exist android (
@@ -30,10 +30,10 @@ flutter build apk --release
 if errorlevel 1 goto failed
 echo.
 echo Build complete: build\app\outputs\flutter-apk\app-release.apk
-pause
+if not "%CI%"=="true" pause
 exit /b 0
 :failed
 echo.
 echo Build failed. Read the error above and share it for diagnosis.
-pause
+if not "%CI%"=="true" pause
 exit /b 1
