@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../core/api_client.dart';
 import '../core/session_store.dart';
 import '../core/theme.dart';
+import '../state/wishlist_store.dart';
 import 'login_screen.dart';
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -37,6 +38,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _signOut() async {
     try { await _api.post('/api/auth/logout', auth: true); } catch (_) {}
     await SessionStore.instance.clear();
+    WishlistStore.instance.clear();
     if (mounted) setState(() => _user = null);
   }
   @override
