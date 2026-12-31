@@ -50,7 +50,7 @@ class _ProductVideoPlayerState extends State<ProductVideoPlayer> {
           CachedNetworkImage(imageUrl: widget.poster!, fit: BoxFit.cover)
         else
           Container(color: StoreColors.cloud100, child: const Center(child: Icon(LucideIcons.video, color: StoreColors.graphite400, size: 30))),
-        if (widget.showControls) const Center(child: Icon(LucideIcons.playCircle, color: Colors.white, size: 38)),
+        if (widget.showControls) const Center(child: Icon(LucideIcons.circlePlay, color: Colors.white, size: 38)),
       ]);
     }
     return Stack(fit: StackFit.expand, children: [
