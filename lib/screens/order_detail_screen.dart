@@ -33,7 +33,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final order = _order;
-    final vendors = order?['vendorOrders'] is List ? (order!['vendorOrders'] as List).whereType<Map>().toList() : const [];\n    final address = order?['shippingAddress'] is Map ? Map<String,dynamic>.from(order!['shippingAddress']) : <String,dynamic>{};\n    final total = order?['total'] ?? order?['totalAmount'];
+    final vendors = order?['vendorOrders'] is List ? (order!['vendorOrders'] as List).whereType<Map>().toList() : const [];
+    final address = order?['shippingAddress'] is Map ? Map<String,dynamic>.from(order!['shippingAddress']) : <String,dynamic>{};
+    final total = order?['total'] ?? order?['totalAmount'];
     return Scaffold(
       appBar: AppBar(title: const Text('Order details')),
       body: _loading ? const Center(child: CircularProgressIndicator(color: StoreColors.ink))
