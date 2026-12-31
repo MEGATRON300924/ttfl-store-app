@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/api_client.dart';
 import '../core/session_store.dart';
 import '../core/theme.dart';
+import '../models/product.dart';
 import '../state/cart_store.dart';
 import '../widgets/product_card.dart';
 import 'login_screen.dart';
@@ -61,6 +62,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('ttfl.flutter.deliveryAddress', [_name.text.trim(), _phone.text.trim(), _line1.text.trim(), _line2.text.trim(), _city.text.trim(), _state.text.trim(), _postcode.text.trim(), _country.text.trim().isEmpty ? 'Nigeria' : _country.text.trim()].join('\u001f'));
       final lines = CartStore.instance.lines;
+      for (final line in lines) {
+        final productResponse = await _api.get('/api/products/' + Uri.encodeComponent(line.product.slug));
+        final rawProduct = productResponse['product'] is Map ? Map<String,dynamic>.from(productResponse['product']) : productResponse;
+        final refreshedProduct = StoreProduct.fromJson(rawProduct);
+        if (rawProduct['status'] != 'ACTIVE' || refreshedProduct.comingSoon || refreshedProduct.stock < line.quantity || refreshedProduct.sellingMethod != 'CHECKOUT') {
+          throw ApiException(refreshedProduct.name + ' is no longer available in the quantity selected. Review your cart and try again.');
+        }
+        if (line.variationKey != null && !refreshedProduct.variations.any((variation) => variation.key == line.variationKey)) {
+          throw ApiException('A selected option for ' + refreshedProduct.name + ' is no longer available.');
+        }
+        await CartStore.instance.updateProduct(line, refreshedProduct);
+      }
       final response = await _api.post('/api/orders/checkout', auth: true, body: {
         'items': lines.map((line) => {'productId': line.product.id, 'quantity': line.quantity, if (line.variationKey != null) 'variantKey': line.variationKey}).toList(),
         'delivery': address,
