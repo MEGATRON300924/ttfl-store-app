@@ -35,11 +35,36 @@ jobs:
         run: flutter analyze
       - name: Run tests
         run: flutter test
-      - name: Build debug APK
+      - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ttfl-store-android-release
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Run the exact Windows build script
+        run: build_android.bat
+        shell: cmd
+      - name: Upload Windows-built APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ttfl-store-android-windows-release
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
