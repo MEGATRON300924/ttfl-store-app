@@ -31,16 +31,20 @@ class _ProductCardState extends State<ProductCard> {
   Future<void> _toggleWishlist() async {
     if (await SessionStore.instance.accessToken == null) {
       if (!mounted) { return; }
-      await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const LoginScreen()));
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
       await WishlistStore.instance.load();
       if (await SessionStore.instance.accessToken == null) { return; }
     }
     try {
       await WishlistStore.instance.toggle(widget.product.id);
     } catch (error) {
-      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error is ApiException ? error.message : 'Could not update your wishlist.')),
-      ); }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error is ApiException ? error.message : 'Could not update your wishlist.')),
+        );
+      }
     }
   }
 
@@ -50,7 +54,8 @@ class _ProductCardState extends State<ProductCard> {
     try {
       final response = await _api.get('/api/products/' + Uri.encodeComponent(widget.product.slug));
       final raw = response['product'] is Map
-          ? Map<String,dynamic>.from(response['product']) : response;
+          ? Map<String,dynamic>.from(response['product'])
+          : response;
       final product = StoreProduct.fromJson(raw);
       if (raw['status'] != 'ACTIVE' || product.stock <= 0 || product.comingSoon || product.sellingMethod != 'CHECKOUT') {
         throw ApiException('This product is not currently available for checkout.');
@@ -62,12 +67,16 @@ class _ProductCardState extends State<ProductCard> {
           builder: (_) => CartScreen(onShop: () => Navigator.of(context).pop()),
         ));
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added to cart')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Added to cart')),
+        );
       }
     } catch (error) {
-      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error is ApiException ? error.message : 'Could not add this product to your cart.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error is ApiException ? error.message : 'Could not add this product to your cart.')),
+        );
+      }
     } finally {
       if (mounted) { setState(() => _busy = false); }
     }
