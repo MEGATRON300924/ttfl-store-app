@@ -387,7 +387,7 @@ class _ProductScreenState extends State<ProductScreen> {
           child: product.comingSoon || product.sellingMethodUnavailable
               ? const SizedBox.shrink()
               : product.sellingMethod == 'CHECKOUT'
-                  ? product.stock <= 0
+                  ? (product.stock <= 0 || product.status != 'ACTIVE')
                       ? const SizedBox.shrink()
                       : Row(children: [
                           Expanded(child: OutlinedButton(
@@ -523,6 +523,30 @@ class _ProductScreenState extends State<ProductScreen> {
       ),
     );
   }
+}
+
+class _StoreCaution extends StatelessWidget {
+  const _StoreCaution({required this.storeSlug});
+  final String storeSlug;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 15),
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(color: const Color(0xFFFFF5D8), border: Border.all(color: const Color(0xFFE6C96A)), borderRadius: BorderRadius.circular(9)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Row(children: [
+        Icon(LucideIcons.alertTriangle, size: 17, color: Color(0xFF8A6500)),
+        SizedBox(width: 7),
+        Text('Order with caution', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+      ]),
+      const SizedBox(height: 6),
+      const Text('Recent customer reviews show repeated bad-review signals for this store. We recommend reviewing the store feedback before ordering.', style: TextStyle(fontSize: 11, height: 1.45, color: StoreColors.graphite700)),
+      Align(alignment: Alignment.centerLeft, child: TextButton(
+        onPressed: () => launchUrl(Uri.parse('https://ttflstore.name.ng/stores/' + Uri.encodeComponent(storeSlug) + '/reviews'), mode: LaunchMode.externalApplication),
+        child: const Text('View recent store reviews'),
+      )),
+    ]),
+  );
 }
 
 class _SellingMethodPill extends StatelessWidget {
