@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
   throw 'Flutter SDK was not found. Install Flutter and add flutter\bin to PATH.'
 }
-if (-not (Test-Path 'android')) {
+if (-not (Test-Path 'android/app/src/main/AndroidManifest.xml')) {
   flutter create --platforms=android --org ng.name.ttflstore --project-name app --no-pub .
   if ($LASTEXITCODE -ne 0) { throw 'Flutter could not generate the Android project.' }
 }
