@@ -214,7 +214,7 @@ class _ProductCardState extends State<ProductCard> {
             SizedBox(width: double.infinity, height: 36, child: FilledButton(
               onPressed: (product.whatsappNumber?.isNotEmpty ?? false) ? _contactSeller : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(slug: product.slug))),
               style: FilledButton.styleFrom(padding: EdgeInsets.zero, backgroundColor: const Color(0xFF25D366)),
-              child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [SizedBox(width: 14, height: 14, child: SvgPicture.asset('assets/whatsapp.svg', colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn))), SizedBox(width: 5), Flexible(child: Text('Contact seller on WhatsApp', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800)))]),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [SizedBox(width: 14, height: 14, child: SvgPicture.asset('assets/whatsapp.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn))), const SizedBox(width: 5), const Flexible(child: Text('Contact seller on WhatsApp', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800)))]),
             )),
           ],
         ],
