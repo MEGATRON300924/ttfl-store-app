@@ -63,7 +63,7 @@ class _StoreShellState extends State<StoreShell> {
           destinations: [
             const NavigationDestination(icon: Icon(LucideIcons.house), selectedIcon: Icon(LucideIcons.house), label: 'Home'),
             const NavigationDestination(icon: Icon(LucideIcons.search), selectedIcon: Icon(LucideIcons.search), label: 'Shop'),
-            NavigationDestination(icon: _CartNavIcon(count: CartStore.instance.itemCount), selectedIcon: _CartNavIcon(count: CartStore.instance.itemCount, selected: true), label: 'Cart'),
+            NavigationDestination(icon: _CartNavIcon(count: CartStore.instance.itemCount), selectedIcon: _CartNavIcon(count: CartStore.instance.itemCount), label: 'Cart'),
             const NavigationDestination(icon: Icon(LucideIcons.package), selectedIcon: Icon(LucideIcons.package), label: 'Orders'),
             const NavigationDestination(icon: Icon(LucideIcons.userRound), selectedIcon: Icon(LucideIcons.userRound), label: 'Account'),
           ],
@@ -73,9 +73,8 @@ class _StoreShellState extends State<StoreShell> {
   }
 }
 class _CartNavIcon extends StatelessWidget {
-  const _CartNavIcon({required this.count, this.selected = false});
+  const _CartNavIcon({required this.count});
   final int count;
-  final bool selected;
   @override
   Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
     const Icon(LucideIcons.shoppingCart),
