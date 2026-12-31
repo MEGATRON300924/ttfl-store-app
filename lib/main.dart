@@ -11,6 +11,7 @@ import 'state/cart_store.dart';
 import 'state/wishlist_store.dart';
 
 Future<void> main() async {
+  LucideIcons.forceCompileTimeTreeShaking();
   WidgetsFlutterBinding.ensureInitialized();
   await CartStore.instance.load();
   runApp(const TTFLStoreApp());
