@@ -487,7 +487,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   child: item.isVideo
                       ? Stack(fit: StackFit.expand, children: [
                           if (poster != null) CachedNetworkImage(imageUrl: poster, fit: BoxFit.cover) else Container(color: StoreColors.cloud100),
-                          const Center(child: Icon(LucideIcons.playCircle, size: 22, color: Colors.white)),
+                          const Center(child: Icon(LucideIcons.circlePlay, size: 22, color: Colors.white)),
                         ])
                       : CachedNetworkImage(imageUrl: item.url, fit: BoxFit.cover),
                 ),
@@ -499,6 +499,8 @@ class _ProductScreenState extends State<ProductScreen> {
     ]);
   }
 
+}
+
 class _StoreCaution extends StatelessWidget {
   const _StoreCaution({required this.storeSlug});
   final String storeSlug;
@@ -509,7 +511,7 @@ class _StoreCaution extends StatelessWidget {
     decoration: BoxDecoration(color: const Color(0xFFFFF5D8), border: Border.all(color: const Color(0xFFE6C96A)), borderRadius: BorderRadius.circular(9)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Row(children: [
-        Icon(LucideIcons.alertTriangle, size: 17, color: Color(0xFF8A6500)),
+        Icon(LucideIcons.triangleAlert, size: 17, color: Color(0xFF8A6500)),
         SizedBox(width: 7),
         Text('Order with caution', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
       ]),
@@ -552,6 +554,22 @@ String _countdown(DateTime availableAt) {
   if (days > 0) return 'Available in ' + days.toString() + 'd ' + hours.toString() + 'h';
   if (hours > 0) return 'Available in ' + hours.toString() + 'h ' + minutes.toString() + 'm';
   return 'Available in ' + minutes.toString() + 'm';
+}
+
+class _MetaPill extends StatelessWidget {
+  const _MetaPill({required this.text, this.icon});
+  final String text;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+    decoration: BoxDecoration(color: StoreColors.cloud100, borderRadius: BorderRadius.circular(5)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      if (icon != null) Icon(icon, size: 12, color: StoreColors.graphite600),
+      if (icon != null) const SizedBox(width: 4),
+      Text(text, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: StoreColors.graphite700)),
+    ]),
+  );
 }
 
 class _StatusBadge extends StatelessWidget {
