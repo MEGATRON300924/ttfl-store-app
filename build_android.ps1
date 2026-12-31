@@ -6,6 +6,8 @@ if (-not (Test-Path 'android')) {
   flutter create --platforms=android --org ng.name.ttflstore --project-name app --no-pub .
   if ($LASTEXITCODE -ne 0) { throw 'Flutter could not generate the Android project.' }
 }
+& powershell -NoProfile -ExecutionPolicy Bypass -File .\tool\patch_android_manifest.ps1
+if ($LASTEXITCODE -ne 0) { throw 'Could not set the Android app display name.' }
 flutter pub get
 if ($LASTEXITCODE -ne 0) { throw 'flutter pub get failed.' }
 dart run flutter_launcher_icons
