@@ -29,10 +29,10 @@ class _ProductCardState extends State<ProductCard> {
 
   Future<void> _toggleWishlist() async {
     if (await SessionStore.instance.accessToken == null) {
-      if (!mounted) return;
+      if (!mounted) { return; }
       await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const LoginScreen()));
       await WishlistStore.instance.load();
-      if (await SessionStore.instance.accessToken == null) return;
+      if (await SessionStore.instance.accessToken == null) { return; }
     }
     try {
       await WishlistStore.instance.toggle(widget.product.id);
@@ -44,7 +44,7 @@ class _ProductCardState extends State<ProductCard> {
   }
 
   Future<void> _purchase({required bool openCart}) async {
-    if (_busy) return;
+    if (_busy) { return; }
     setState(() => _busy = true);
     try {
       final response = await _api.get('/api/products/' + Uri.encodeComponent(widget.product.slug));
