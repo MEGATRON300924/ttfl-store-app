@@ -17,6 +17,7 @@ import '../widgets/product_alerts.dart';
 import '../widgets/product_card.dart';
 import '../widgets/reviews_section.dart';
 import '../widgets/store_badges.dart';
+import '../widgets/product_video_player.dart';
 import 'cart_screen.dart';
 import 'login_screen.dart';
 
@@ -419,111 +420,84 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 
   Widget _gallery(StoreProduct product) {
-    final images = product.images;
-    if (images.isEmpty) {
+    final media = product.media.isNotEmpty
+        ? product.media
+        : product.images.asMap().entries.map((entry) => ProductMedia(url: entry.value, position: entry.key, isVideo: false)).toList();
+    final selectedImage = _variation?.imageUrl;
+    if (media.isEmpty && selectedImage == null) {
       return Container(
         height: 320,
         color: StoreColors.cloud100,
         child: const Center(child: Icon(LucideIcons.image, size: 40, color: StoreColors.graphite400)),
       );
     }
-    final selectedImage = _variation?.imageUrl;
-    final urls = selectedImage != null ? [selectedImage, ...images.where((image) => image != selectedImage)] : images;
+    final poster = product.imageUrl;
     return Column(children: [
       AspectRatio(
         aspectRatio: 1,
-        child: PageView.builder(
-          controller: _pageController,
-          itemCount: urls.length,
-          onPageChanged: (index) => setState(() => _imageIndex = index),
-          itemBuilder: (_, index) => CachedNetworkImage(
-            imageUrl: urls[index],
-            fit: BoxFit.contain,
-            placeholder: (_, __) => Container(color: StoreColors.cloud100),
-            errorWidget: (_, __, ___) => Container(color: StoreColors.cloud100, child: const Center(child: Icon(LucideIcons.imageOff))),
-          ),
-        ),
+        child: selectedImage != null
+            ? CachedNetworkImage(
+                imageUrl: selectedImage,
+                fit: BoxFit.contain,
+                placeholder: (_, __) => Container(color: StoreColors.cloud100),
+                errorWidget: (_, __, ___) => Container(color: StoreColors.cloud100, child: const Center(child: Icon(LucideIcons.imageOff))),
+              )
+            : PageView.builder(
+                controller: _pageController,
+                itemCount: media.length,
+                onPageChanged: (index) => setState(() => _imageIndex = index),
+                itemBuilder: (_, index) {
+                  final item = media[index];
+                  if (item.isVideo) {
+                    return ProductVideoPlayer(url: item.url, poster: poster, showControls: true);
+                  }
+                  return CachedNetworkImage(
+                    imageUrl: item.url,
+                    fit: BoxFit.contain,
+                    placeholder: (_, __) => Container(color: StoreColors.cloud100),
+                    errorWidget: (_, __, ___) => Container(color: StoreColors.cloud100, child: const Center(child: Icon(LucideIcons.imageOff))),
+                  );
+                },
+              ),
       ),
-      if (urls.length > 1) SizedBox(
+      if (media.length > 1) SizedBox(
         height: 72,
         child: ListView.separated(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           scrollDirection: Axis.horizontal,
-          itemCount: urls.length,
+          itemCount: media.length,
           separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (_, index) => GestureDetector(
-            onTap: () {
-              setState(() => _imageIndex = index);
-              _pageController.animateToPage(index, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
-            },
-            child: Container(
-              width: 56,
-              decoration: BoxDecoration(
-                border: Border.all(color: _imageIndex == index ? StoreColors.ink : StoreColors.line, width: _imageIndex == index ? 2 : 1),
-                borderRadius: BorderRadius.circular(6),
+          itemBuilder: (_, index) {
+            final item = media[index];
+            return GestureDetector(
+              onTap: () {
+                setState(() => _imageIndex = index);
+                if (selectedImage == null) {
+                  _pageController.animateToPage(index, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+                }
+              },
+              child: Container(
+                width: 56,
+                decoration: BoxDecoration(
+                  border: Border.all(color: _imageIndex == index ? StoreColors.ink : StoreColors.line, width: _imageIndex == index ? 2 : 1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: item.isVideo
+                      ? Stack(fit: StackFit.expand, children: [
+                          if (poster != null) CachedNetworkImage(imageUrl: poster, fit: BoxFit.cover) else Container(color: StoreColors.cloud100),
+                          const Center(child: Icon(LucideIcons.playCircle, size: 22, color: Colors.white)),
+                        ])
+                      : CachedNetworkImage(imageUrl: item.url, fit: BoxFit.cover),
+                ),
               ),
-              child: ClipRRect(borderRadius: BorderRadius.circular(5), child: CachedNetworkImage(imageUrl: urls[index], fit: BoxFit.cover)),
-            ),
-          ),
+            );
+          },
         ),
       ),
     ]);
   }
-
-  Widget _storeCard(String name, String slug, String? logo, String? banner, List<String> badges) => InkWell(
-    onTap: () => launchUrl(Uri.parse('https://ttflstore.name.ng/store/' + Uri.encodeComponent(slug)), mode: LaunchMode.externalApplication),
-    child: Container(
-      margin: const EdgeInsets.only(top: 18),
-      decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(9)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (banner != null && banner.isNotEmpty) ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
-          child: SizedBox(height: 75, width: double.infinity, child: CachedNetworkImage(imageUrl: banner, fit: BoxFit.cover)),
-        ),
-        Padding(padding: const EdgeInsets.all(13), child: Row(children: [
-          CircleAvatar(radius: 24, backgroundColor: StoreColors.cloud100, backgroundImage: logo != null && logo.isNotEmpty ? CachedNetworkImageProvider(logo) : null, child: logo == null || logo.isEmpty ? const Icon(LucideIcons.store) : null),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
-            const Text('Visit store', style: TextStyle(fontSize: 11, color: StoreColors.graphite600)),
-          ])),
-          const Icon(LucideIcons.arrowUpRight, size: 18, color: StoreColors.graphite600),
-        ])),
-        if (badges.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: StoreBadges(badges: badges)),
-      ]),
-    ),
-  );
-
-  Widget _sponsoredCard(Map<String,dynamic> campaign) {
-    final type = (campaign['target_type'] ?? '').toString();
-    final title = type == 'STORE' ? (campaign['storeName'] ?? '').toString()
-        : type == 'PRODUCT' ? (campaign['productName'] ?? '').toString()
-        : type == 'SERVICE' ? (campaign['serviceTitle'] ?? '').toString()
-        : (campaign['storeName'] ?? campaign['productName'] ?? campaign['serviceTitle'] ?? '').toString();
-    final slug = type == 'STORE' ? campaign['storeSlug']?.toString()
-        : type == 'PRODUCT' || type == 'COMING_SOON' ? campaign['productSlug']?.toString()
-        : campaign['serviceSlug']?.toString();
-    final route = type == 'STORE' ? '/store/' : type == 'SERVICE' ? '/services/' : '/products/';
-    final logo = campaign['storeLogoUrl']?.toString();
-    return InkWell(
-      onTap: slug == null || slug.isEmpty ? null : () => launchUrl(Uri.parse('https://ttflstore.name.ng' + route + Uri.encodeComponent(slug)), mode: LaunchMode.externalApplication),
-      child: Container(
-        margin: const EdgeInsets.only(top: 7),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(8)),
-        child: Row(children: [
-          CircleAvatar(radius: 20, backgroundColor: StoreColors.cloud100, backgroundImage: logo != null && logo.isNotEmpty ? CachedNetworkImageProvider(logo) : null, child: logo == null || logo.isEmpty ? const Icon(LucideIcons.store, size: 18) : null),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-            const Text('Paid placement', style: TextStyle(fontSize: 10, color: StoreColors.graphite600)),
-          ])),
-          const Icon(LucideIcons.arrowRight, size: 16),
-        ]),
-      ),
-    );
-  }
-}
 
 class _StoreCaution extends StatelessWidget {
   const _StoreCaution({required this.storeSlug});
