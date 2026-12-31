@@ -8,7 +8,8 @@ import '../models/product.dart';
 import '../widgets/product_card.dart';
 
 class ShopScreen extends StatefulWidget {
-  const ShopScreen({super.key});
+  const ShopScreen({super.key, this.initialCategory = ''});
+  final String initialCategory;
   @override
   State<ShopScreen> createState() => _ShopScreenState();
 }
@@ -24,7 +25,7 @@ class _ShopScreenState extends State<ShopScreen> {
   int _page = 1, _totalPages = 1, _total = 0;
 
   @override
-  void initState() { super.initState(); unawaited(_loadCategories()); unawaited(_load()); }
+  void initState() { super.initState(); _category = widget.initialCategory; unawaited(_loadCategories()); unawaited(_load()); }
   @override
   void dispose() { _debounce?.cancel(); _search.dispose(); super.dispose(); }
 
@@ -100,7 +101,7 @@ class _ShopScreenState extends State<ShopScreen> {
         : RefreshIndicator(onRefresh: _load, child: GridView.builder(
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 18),
             itemCount: _products.length + (_page < _totalPages ? 1 : 0),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 14, childAspectRatio: .57),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 14, childAspectRatio: .46),
             itemBuilder: (_, index) {
               if (index >= _products.length) return Center(child: OutlinedButton(onPressed: () => _load(page: _page + 1), child: const Text('Load more')));
               return ProductCard(product: _products[index]);
