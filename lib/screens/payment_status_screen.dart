@@ -31,9 +31,8 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> with WidgetsB
     _requestRunning = true;
     _timer?.cancel();
     try {
-      final response = await _api.get('/api/orders/verify/' + Uri.encodeComponent(widget.reference));
-      final order = response['order'] is Map ? Map<String,dynamic>.from(response['order']) : response;
-      final status = (order['paymentStatus'] ?? order['status'] ?? 'PENDING').toString().toUpperCase();
+      final response = await _api.get('/api/orders/payment-status/' + Uri.encodeComponent(widget.reference));
+      final status = (response['paymentStatus'] ?? 'PENDING').toString().toUpperCase();
       if (!mounted) return;
       setState(() { _status = status; _checking = false; });
       if (status == 'PAID') {
