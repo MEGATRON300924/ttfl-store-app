@@ -13,6 +13,7 @@ import '../state/wishlist_store.dart';
 import '../screens/cart_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/product_screen.dart';
+import 'product_video_player.dart';
 
 String formatMoney(num amount, [String currency = '₦']) =>
     currency + NumberFormat('#,##0.##', 'en_NG').format(amount);
@@ -116,9 +117,11 @@ class _ProductCardState extends State<ProductCard> {
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(slug: product.slug))),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: product.imageUrl == null
-                        ? Container(color: StoreColors.cloud100, child: const Center(child: Icon(LucideIcons.image, color: StoreColors.graphite400)))
-                        : CachedNetworkImage(
+                    child: product.videoUrl != null
+                        ? ProductVideoPlayer(url: product.videoUrl!, poster: product.imageUrl, autoplay: true, showControls: false)
+                        : product.imageUrl == null
+                            ? Container(color: StoreColors.cloud100, child: const Center(child: Icon(LucideIcons.image, color: StoreColors.graphite400)))
+                            : CachedNetworkImage(
                             imageUrl: product.imageUrl!,
                             fit: BoxFit.cover,
                             placeholder: (_, __) => Container(color: StoreColors.cloud100),
