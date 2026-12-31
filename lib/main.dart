@@ -33,34 +33,43 @@ class StoreShell extends StatefulWidget {
 }
 class _StoreShellState extends State<StoreShell> {
   int _index = 0;
-  late final List<Widget> _screens = [
-    HomeScreen(onShop: () => _select(1), onCart: () => _select(2)),
-    const ShopScreen(),
-    CartScreen(onShop: () => _select(1)),
-    const OrdersScreen(),
-    const AccountScreen(),
-  ];
+  String _selectedCategory = '';
+
   void _select(int index) => setState(() => _index = index);
+  void _openCategory(String slug) => setState(() {
+    _selectedCategory = slug;
+    _index = 1;
+  });
+
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: CartStore.instance,
-    builder: (context, _) => Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: _select,
-        backgroundColor: StoreColors.white,
-        indicatorColor: StoreColors.danfo.withValues(alpha: .32),
-        destinations: [
-          const NavigationDestination(icon: Icon(LucideIcons.house), selectedIcon: Icon(LucideIcons.house), label: 'Home'),
-          const NavigationDestination(icon: Icon(LucideIcons.search), selectedIcon: Icon(LucideIcons.search), label: 'Shop'),
-          NavigationDestination(icon: _CartNavIcon(count: CartStore.instance.itemCount), selectedIcon: _CartNavIcon(count: CartStore.instance.itemCount, selected: true), label: 'Cart'),
-          const NavigationDestination(icon: Icon(LucideIcons.package), selectedIcon: Icon(LucideIcons.package), label: 'Orders'),
-          const NavigationDestination(icon: Icon(LucideIcons.userRound), selectedIcon: Icon(LucideIcons.userRound), label: 'Account'),
-        ],
+  Widget build(BuildContext context) {
+    final screens = <Widget>[
+      HomeScreen(onShop: () => _select(1), onCart: () => _select(2), onCategory: _openCategory),
+      ShopScreen(key: ValueKey(_selectedCategory), initialCategory: _selectedCategory),
+      CartScreen(onShop: () => _select(1)),
+      const OrdersScreen(),
+      const AccountScreen(),
+    ];
+    return AnimatedBuilder(
+      animation: CartStore.instance,
+      builder: (context, _) => Scaffold(
+        body: IndexedStack(index: _index, children: screens),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: _select,
+          backgroundColor: StoreColors.white,
+          indicatorColor: StoreColors.danfo.withValues(alpha: .32),
+          destinations: [
+            const NavigationDestination(icon: Icon(LucideIcons.house), selectedIcon: Icon(LucideIcons.house), label: 'Home'),
+            const NavigationDestination(icon: Icon(LucideIcons.search), selectedIcon: Icon(LucideIcons.search), label: 'Shop'),
+            NavigationDestination(icon: _CartNavIcon(count: CartStore.instance.itemCount), selectedIcon: _CartNavIcon(count: CartStore.instance.itemCount, selected: true), label: 'Cart'),
+            const NavigationDestination(icon: Icon(LucideIcons.package), selectedIcon: Icon(LucideIcons.package), label: 'Orders'),
+            const NavigationDestination(icon: Icon(LucideIcons.userRound), selectedIcon: Icon(LucideIcons.userRound), label: 'Account'),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 class _CartNavIcon extends StatelessWidget {
   const _CartNavIcon({required this.count, this.selected = false});
@@ -68,7 +77,7 @@ class _CartNavIcon extends StatelessWidget {
   final bool selected;
   @override
   Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
-    Icon(selected ? LucideIcons.shoppingCart : LucideIcons.shoppingCart),
+    const Icon(LucideIcons.shoppingCart),
     if (count > 0) Positioned(right: -9, top: -6, child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       decoration: const BoxDecoration(color: StoreColors.danfo, shape: BoxShape.circle),
