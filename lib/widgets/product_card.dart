@@ -38,9 +38,9 @@ class _ProductCardState extends State<ProductCard> {
     try {
       await WishlistStore.instance.toggle(widget.product.id);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error is ApiException ? error.message : 'Could not update your wishlist.')),
-      );
+      ); }
     }
   }
 
@@ -56,7 +56,7 @@ class _ProductCardState extends State<ProductCard> {
         throw ApiException('This product is not currently available for checkout.');
       }
       await CartStore.instance.add(product);
-      if (!mounted) return;
+      if (!mounted) { return; }
       if (openCart) {
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => CartScreen(onShop: () => Navigator.of(context).pop()),
@@ -65,11 +65,11 @@ class _ProductCardState extends State<ProductCard> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added to cart')));
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error is ApiException ? error.message : 'Could not add this product to your cart.')),
       );
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) { setState(() => _busy = false); }
     }
   }
 
