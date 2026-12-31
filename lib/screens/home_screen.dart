@@ -23,7 +23,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _error;
   List<StoreCategory> _categories = [];
   List<StoreProduct> _flash = [], _trending = [], _newest = [], _coming = [], _launched = [], _featured = [];
-  List<Map<String,dynamic>> _verifiedStores = [], _featuredStores = [];
+  List<Map<String,dynamic>> _verifiedStores = [], _featuredStores = [], _sponsored = [], _events = [];
+  List<StoreProduct> _blackFriday = [];
   int _verifiedCount = 0;
   String? _campaignHeadline, _campaignSubheadline;
   bool _campaignLive = false;
@@ -46,8 +47,10 @@ class _HomeScreenState extends State<HomeScreen> {
       _api.get('/api/products?sort=newest&limit=24'),
       _api.get('/api/featured/products?placement=HOMEPAGE&limit=10'),
       _api.get('/api/featured/stores?limit=8'),
-      _api.get('/api/store-profile/public/directory?verified=true&limit=8&page=1'),
+      _api.get('/api/store-profile/public/directory?verified=true&limit=3&page=1'),
+      _api.get('/api/ads/active?targetType=STORE&limit=8'),
       _api.get('/api/products?sort=launched&limit=12'),
+      _api.get('/api/partner-events/events'),
       _api.get('/api/settings/black-friday/public'),
       _api.get('/api/categories'),
     ].map((future) => future.catchError((Object _) => <String,dynamic>{'__requestFailed': true})));
@@ -57,11 +60,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final newest = _products(results[2]);
     final featuredRaw = _list(results[3]);
     final stores = results[5]['stores'] is List ? results[5]['stores'] as List : const [];
-    final launched = _products(results[6]);
-    final campaign = results[7];
-    final categoryRaw = results[8]['categories'] is List ? results[8]['categories'] as List
-        : results[8]['items'] is List ? results[8]['items'] as List
-        : results[8]['data'] is List ? results[8]['data'] as List : const [];
+    final sponsored = results[6]['campaigns'] is List ? results[6]['campaigns'] as List : const [];
+    final launched = _products(results[7]);
+    final events = results[8]['events'] is List ? results[8]['events'] as List : const [];
+    final campaign = results[9];
+    final categoryRaw = results[10]['categories'] is List ? results[10]['categories'] as List
+        : results[10]['items'] is List ? results[10]['items'] as List
+        : results[10]['data'] is List ? results[10]['data'] as List : const [];
     setState(() {
       _flash = flash.whereType<Map>().map((e) {
         final item = Map<String,dynamic>.from(e);
@@ -73,6 +78,9 @@ class _HomeScreenState extends State<HomeScreen> {
           'vendor': {'storeName': item['storeName'], 'storeSlug': item['storeSlug'], 'verified': item['verified'] == true},
         });
       }).toList();
+      _blackFriday = campaign['isLive'] == true ? flash.whereType<Map>().where((e) => e['blackFriday'] == true).map((e) {\n        final item = Map<String,dynamic>.from(e);\n        return StoreProduct.fromJson({'id': item['productId'] ?? item['id'], 'slug': item['slug'], 'name': item['name'], 'price': item['salePrice'] ?? item['price'], 'previousPrice': item['price'], 'currency': '₦', 'stock': 0, 'sellingMethod': 'CHECKOUT', 'images': item['imageUrl'] is String ? [{'url': item['imageUrl'], 'position': 0}] : [], 'vendor': {'storeName': item['storeName'], 'storeSlug': item['storeSlug'], 'verified': item['verified'] == true}});\n      }).toList() : [];
+      _sponsored = sponsored.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList();
+      _events = events.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList();
       _trending = trending.where((p) => !p.comingSoon).take(12).toList();
       _newest = newest.where((p) => !p.comingSoon).take(12).toList();
       _coming = newest.where((p) => p.comingSoon).take(8).toList();
@@ -135,15 +143,18 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 10), OutlinedButton(onPressed: _load, child: const Text('Try again')),
         ])))
         else ...[
+          if (_events.isNotEmpty) SliverToBoxAdapter(child: _eventsSection()),
+          if (_sponsored.isNotEmpty) SliverToBoxAdapter(child: _sponsoredSection()),
           if (_categories.isNotEmpty) SliverToBoxAdapter(child: _categorySection()),
+          if (_blackFriday.isNotEmpty) SliverToBoxAdapter(child: _productSection('Black Friday Specials', 'Exclusive event prices from participating TTFL Store vendors', _blackFriday)),
           if (_flash.isNotEmpty) SliverToBoxAdapter(child: _productSection('Flash deals', 'Prices drop for a limited time', _flash)),
           if (_coming.isNotEmpty) SliverToBoxAdapter(child: _productSection('Coming Soon', "Get a first look at what's about to launch", _coming)),
           if (_launched.isNotEmpty) SliverToBoxAdapter(child: _productSection('Just Came In', 'Products that just launched on TTFL Store', _launched)),
           if (_featured.isNotEmpty) SliverToBoxAdapter(child: _productSection('Featured products', 'Hand-picked by TTFL Store', _featured)),
           if (_featuredStores.isNotEmpty) SliverToBoxAdapter(child: _storeSection()),
+          SliverToBoxAdapter(child: _sellBanner()),
           if (_trending.isNotEmpty) SliverToBoxAdapter(child: _productSection('Trending now', 'What buyers are viewing most', _trending)),
           if (_newest.isNotEmpty) SliverToBoxAdapter(child: _productSection('New arrivals', 'Freshly listed this week', _newest)),
-          SliverToBoxAdapter(child: _sellBanner()),
         ],
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
       ]),
@@ -231,7 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
     )),
   ]);
 
-  Widget _storeSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _eventsSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [\n    const SectionHeader(title: 'Events & Opportunities', subtitle: 'Trade fairs, exhibitions and opportunities for vendors and customers'),\n    SizedBox(height: 168, child: ListView.separated(padding: const EdgeInsets.symmetric(horizontal: 16), scrollDirection: Axis.horizontal, itemCount: _events.length, separatorBuilder: (_, __) => const SizedBox(width: 10), itemBuilder: (_, i) {\n      final event = _events[i];\n      final partner = event['partner'] is Map ? Map<String,dynamic>.from(event['partner']) : <String,dynamic>{};\n      final date = event['startsAt'] is String ? DateTime.tryParse(event['startsAt'] as String)?.toLocal() : null;\n      return InkWell(onTap: () => launchUrl(Uri.parse('https://ttflstore.name.ng/events/' + (event['slug'] ?? '').toString()), mode: LaunchMode.externalApplication), child: Container(width: 245, padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(9)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [\n        Row(children: [const Icon(LucideIcons.calendarDays, size: 15, color: StoreColors.graphite600), const SizedBox(width: 5), Text(date == null ? (event['eventType'] ?? '').toString() : date.toString().split(' ').first, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: StoreColors.graphite600))]),\n        const Spacer(), Text((event['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),\n        const SizedBox(height: 6), Text((partner['organizationName'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: StoreColors.graphite600)),\n        const SizedBox(height: 5), Text((event['audience'] ?? '').toString(), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: StoreColors.green)),\n      ])));\n    })),\n  ]);\n\n  Widget _sponsoredSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [\n    const SectionHeader(title: 'Sponsored stores', subtitle: 'Businesses promoting themselves on TTFL Store'),\n    Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Column(children: _sponsored.take(4).map((campaign) => InkWell(onTap: () => launchUrl(Uri.parse('https://ttflstore.name.ng/store/' + (campaign['storeSlug'] ?? '').toString()), mode: LaunchMode.externalApplication), child: Container(margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(9)), child: Row(children: [\n      CircleAvatar(radius: 23, backgroundColor: StoreColors.cloud100, backgroundImage: campaign['storeLogoUrl'] is String ? CachedNetworkImageProvider(campaign['storeLogoUrl'] as String) : null, child: campaign['storeLogoUrl'] is String ? null : const Icon(LucideIcons.store)),\n      const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text((campaign['storeName'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 4), const Row(children: [Icon(LucideIcons.megaphone, size: 13, color: StoreColors.graphite600), SizedBox(width: 4), Text('Sponsored', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: StoreColors.graphite600))])])),\n      if (campaign['storeVerified'] == true) const Icon(LucideIcons.badgeCheck, size: 17, color: StoreColors.green), const Icon(LucideIcons.arrowRight, size: 17, color: StoreColors.graphite400),\n    ])))).toList())),\n  ]);\n\n  Widget _storeSection() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const SectionHeader(title: 'Featured stores', subtitle: 'Stores selected by TTFL Store'),
     SizedBox(height: 112, child: ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16), scrollDirection: Axis.horizontal,
