@@ -13,6 +13,7 @@ class StoreProduct {
     this.description = '',
     this.imageUrl,
     this.images = const [],
+    this.media = const [],
     this.videoUrl,
     this.rating,
     this.reviewCount = 0,
@@ -47,6 +48,7 @@ class StoreProduct {
   final int? estimatedDeliveryDays;
   final bool vendorVerified, comingSoon, sponsored, sellingMethodUnavailable;
   final List<String> images, tags;
+  final List<ProductMedia> media;
   final List<ProductVariation> variations;
   final Map<String, dynamic> specifications;
 
@@ -64,6 +66,7 @@ class StoreProduct {
     final allMedia = sorted.map((entry) => entry['url'])
         .whereType<String>().where((url) => url.isNotEmpty).toList();
     final imageUrls = allMedia.where((url) => !_isVideoUrl(url)).toList();
+    final media = allMedia.asMap().entries.map((entry) => ProductMedia(url: entry.value, position: entry.key, isVideo: _isVideoUrl(entry.value))).toList();
     String? videoUrl = json['video'] is String ? json['video'] as String : null;
     if (videoUrl == null) {
       for (final url in allMedia) {
@@ -95,6 +98,7 @@ class StoreProduct {
       description: _string(json['description']),
       imageUrl: imageUrls.isNotEmpty ? imageUrls.first : (json['imageUrl'] is String ? json['imageUrl'] as String : null),
       images: imageUrls,
+      media: media,
       videoUrl: videoUrl,
       rating: json['avgRating'] == null ? null : _number(json['avgRating']),
       reviewCount: _number(json['reviewCount']).toInt(),
@@ -121,6 +125,13 @@ class StoreProduct {
       specifications: specs,
     );
   }
+}
+
+class ProductMedia {
+  const ProductMedia({required this.url, required this.position, required this.isVideo});
+  final String url;
+  final int position;
+  final bool isVideo;
 }
 
 class ProductVariation {
