@@ -12,8 +12,9 @@ import '../widgets/section_header.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.onShop, required this.onCart});
+  const HomeScreen({super.key, required this.onShop, required this.onCart, required this.onCategory});
   final VoidCallback onShop, onCart;
+  final ValueChanged<String> onCategory;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -220,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 8, mainAxisSpacing: 8, childAspectRatio: 1.25),
       itemBuilder: (_, i) {
         final category = _categories[i];
-        return InkWell(onTap: widget.onShop, borderRadius: BorderRadius.circular(8), child: Container(
+        return InkWell(onTap: () => widget.onCategory(category.slug), borderRadius: BorderRadius.circular(8), child: Container(
           padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: StoreColors.cloud100, borderRadius: BorderRadius.circular(8)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Icon(_categoryIcon(category.icon), size: 23, color: StoreColors.ink),
@@ -252,7 +253,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _productSection(String title, String subtitle, List<StoreProduct> products) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     SectionHeader(title: title, subtitle: subtitle, action: 'See all', onAction: widget.onShop),
-    SizedBox(height: 258, child: ListView.separated(
+    SizedBox(height: 360, child: ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16), scrollDirection: Axis.horizontal,
       itemCount: products.length, separatorBuilder: (_, __) => const SizedBox(width: 13),
       itemBuilder: (_, i) => ProductCard(product: products[i]),
