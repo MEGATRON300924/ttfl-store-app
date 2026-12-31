@@ -16,7 +16,7 @@ class ReviewsSection extends StatefulWidget {
 }
 class _ReviewsSectionState extends State<ReviewsSection> {
   List<Map<String,dynamic>>? _reviews;
-  String? _eligibleOrderItemId, _error;
+  String? _eligibleOrderItemId, _error, _currentUserId;
   bool _alreadyReviewed = false, _showForm = false;
   @override
   void initState() { super.initState(); unawaited(_loadReviews()); unawaited(_loadEligibility()); }
@@ -30,8 +30,11 @@ class _ReviewsSectionState extends State<ReviewsSection> {
     }
   }
   Future<void> _loadEligibility() async {
-    if (await SessionStore.instance.accessToken == null) return;
+    if (await SessionStore.instance.accessToken == null) { return; }
     try {
+      final me = await ApiClient().get('/api/auth/me', auth: true);
+      final user = me['user'] is Map ? Map<String,dynamic>.from(me['user']) : me;
+      _currentUserId = user['id']?.toString();
       final response = await ApiClient().get('/api/orders/me', auth: true);
       final orders = response['orders'] is List ? response['orders'] as List : const [];
       for (final rawOrder in orders.whereType<Map>()) {
@@ -57,7 +60,7 @@ class _ReviewsSectionState extends State<ReviewsSection> {
     if (reviews == null) return;
     _alreadyReviewed = reviews.any((review) {
       final customer = review['customer'] is Map ? Map<String,dynamic>.from(review['customer']) : <String,dynamic>{};
-      return customer['id']?.toString() == review['customerId']?.toString() && customer['id'] != null;
+      return _currentUserId != null && customer['id']?.toString() == _currentUserId;
     });
   }
   @override
