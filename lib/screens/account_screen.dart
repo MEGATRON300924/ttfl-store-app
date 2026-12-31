@@ -6,6 +6,8 @@ import '../core/session_store.dart';
 import '../core/theme.dart';
 import '../state/wishlist_store.dart';
 import 'login_screen.dart';
+import 'address_book_screen.dart';
+import 'wishlist_screen.dart';
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
   @override
@@ -61,6 +63,12 @@ class _AccountScreenState extends State<AccountScreen> {
             ])),
           ])),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: StoreColors.red))),
+          const SizedBox(height: 18),
+          Container(decoration: BoxDecoration(color: StoreColors.white, borderRadius: BorderRadius.circular(9), border: Border.all(color: StoreColors.line)), child: Column(children: [
+            ListTile(leading: const Icon(LucideIcons.mapPin), title: const Text('Saved addresses'), trailing: const Icon(LucideIcons.chevronRight), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AddressBookScreen()))),
+            const Divider(height: 1),
+            ListTile(leading: const Icon(LucideIcons.heart), title: const Text('My wishlist'), trailing: const Icon(LucideIcons.chevronRight), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WishlistScreen()))),
+          ])),
           const SizedBox(height: 18),
           OutlinedButton.icon(onPressed: _signOut, icon: const Icon(LucideIcons.logOut), label: const Text('Sign out')),
         ]),
