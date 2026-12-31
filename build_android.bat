@@ -8,25 +8,25 @@ if errorlevel 1 (
 )
 if not exist android\app\src\main\AndroidManifest.xml (
   echo Preparing the Android project...
-  flutter create --platforms=android --org ng.name.ttflstore --project-name app --no-pub .
+  call flutter create --platforms=android --org ng.name.ttflstore --project-name app --no-pub .
   if errorlevel 1 goto failed
 )
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tool\patch_android_manifest.ps1
 if errorlevel 1 goto failed
 echo Resolving Flutter packages...
-flutter pub get
+call flutter pub get
 if errorlevel 1 goto failed
 echo Generating the TTFL Store launcher icon...
-dart run flutter_launcher_icons
+call dart run flutter_launcher_icons
 if errorlevel 1 goto failed
 echo Running static analysis...
-flutter analyze
+call flutter analyze
 if errorlevel 1 goto failed
 echo Running tests...
-flutter test
+call flutter test
 if errorlevel 1 goto failed
 echo Building release APK...
-flutter build apk --release
+call flutter build apk --release
 if errorlevel 1 goto failed
 echo.
 echo Build complete: build\app\outputs\flutter-apk\app-release.apk
