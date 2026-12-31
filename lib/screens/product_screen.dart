@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../core/api_client.dart';
 import '../core/session_store.dart';
 import '../core/theme.dart';
@@ -269,7 +270,7 @@ class _ProductScreenState extends State<ProductScreen> {
                       ? SizedBox(width: double.infinity, child: FilledButton(
                           onPressed: _actionBusy ? null : _openSellerReferral,
                           style: FilledButton.styleFrom(backgroundColor: product.sellingMethod == 'WHATSAPP' ? const Color(0xFF25D366) : StoreColors.ink),
-                          child: Text(product.sellingMethod == 'WHATSAPP' ? 'Contact seller on WhatsApp' : "Buy on seller's website"),
+                          child: product.sellingMethod == 'WHATSAPP' ? const Row(mainAxisAlignment: MainAxisAlignment.center, children: [SizedBox(width: 18, height: 18, child: SvgPicture.asset('assets/whatsapp.svg', colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn))), SizedBox(width: 8), Text('Contact seller on WhatsApp')]) : const Text("Buy on seller's website"),
                         ))
                       : const SizedBox.shrink(),
         ),
