@@ -11,6 +11,8 @@ if not exist android (
   flutter create --platforms=android --org ng.name.ttflstore --project-name app --no-pub .
   if errorlevel 1 goto failed
 )
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tool\patch_android_manifest.ps1
+if errorlevel 1 goto failed
 echo Resolving Flutter packages...
 flutter pub get
 if errorlevel 1 goto failed
