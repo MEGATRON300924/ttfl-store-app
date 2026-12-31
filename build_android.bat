@@ -6,7 +6,7 @@ if errorlevel 1 (
   if not "%CI%"=="true" pause
   exit /b 1
 )
-if not exist android (
+if not exist android\app\src\main\AndroidManifest.xml (
   echo Preparing the Android project...
   flutter create --platforms=android --org ng.name.ttflstore --project-name app --no-pub .
   if errorlevel 1 goto failed
