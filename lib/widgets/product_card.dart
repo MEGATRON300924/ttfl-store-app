@@ -97,6 +97,7 @@ class _ProductCardState extends State<ProductCard> {
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
+    if (product.comingSoon) return _ComingSoonProductCard(product: product);
     final discount = product.previousPrice != null && product.previousPrice! > product.price
         ? ((1 - product.price / product.previousPrice!) * 100).round() : null;
     final deliveryDate = DateTime.now().add(Duration(days: product.estimatedDeliveryDays ?? 7));
@@ -230,6 +231,83 @@ class _ProductCardState extends State<ProductCard> {
       ),
     );
   }
+}
+
+class _ComingSoonProductCard extends StatefulWidget {
+  const _ComingSoonProductCard({required this.product});
+  final StoreProduct product;
+  @override
+  State<_ComingSoonProductCard> createState() => _ComingSoonProductCardState();
+}
+class _ComingSoonProductCardState extends State<_ComingSoonProductCard> {
+  int? _waitlistCount;
+  @override
+  void initState() { super.initState(); _loadCount(); }
+  Future<void> _loadCount() async {
+    try {
+      final result = await ApiClient().get('/api/products/alerts/' + Uri.encodeComponent(widget.product.id) + '/waitlist');
+      if (mounted) setState(() => _waitlistCount = (result['count'] as num?)?.toInt());
+    } catch (_) {}
+  }
+  @override
+  Widget build(BuildContext context) {
+    final product = widget.product;
+    final available = product.availableAt == null ? null : DateTime.tryParse(product.availableAt!);
+    final countdown = available == null ? null : _countdown(available);
+    return SizedBox(
+      width: 164,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        InkWell(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(slug: product.slug))),
+          child: AspectRatio(aspectRatio: 4 / 3, child: Stack(children: [
+            Positioned.fill(child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: product.imageUrl == null
+                  ? Container(color: StoreColors.cloud100, child: const Center(child: Icon(LucideIcons.image, size: 28, color: StoreColors.graphite400)))
+                  : CachedNetworkImage(imageUrl: product.imageUrl!, fit: BoxFit.cover, placeholder: (_, __) => Container(color: StoreColors.cloud100), errorWidget: (_, __, ___) => Container(color: StoreColors.cloud100, child: const Center(child: Icon(LucideIcons.imageOff)))),
+            )),
+            Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withValues(alpha: .05), Colors.black.withValues(alpha: .8)]),
+            ))),
+            const Positioned(left: 8, top: 8, child: _ProductBadge(label: 'COMING SOON')),
+            Positioned(left: 9, right: 9, bottom: 9, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (countdown != null) Text(countdown, style: const TextStyle(color: Colors.white70, fontSize: 9, fontWeight: FontWeight.w700)),
+              Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.2, fontWeight: FontWeight.w900)),
+            ])),
+          ])),
+        ),
+        const SizedBox(height: 8),
+        if (product.price > 0) Text(formatMoney(product.price, product.currency), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: StoreColors.ink))
+        else const Text('Price coming at launch', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: StoreColors.graphite600)),
+        const SizedBox(height: 4),
+        Row(children: [
+          const Icon(LucideIcons.users, size: 13, color: StoreColors.graphite600),
+          const SizedBox(width: 4),
+          Text(_waitlistCount == null ? 'Waitlist' : _waitlistCount.toString() + (_waitlistCount == 1 ? ' waiting' : ' waiting'), style: const TextStyle(fontSize: 10, color: StoreColors.graphite600)),
+        ]),
+        const SizedBox(height: 8),
+        SizedBox(width: double.infinity, height: 34, child: OutlinedButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(slug: product.slug))),
+          style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, side: const BorderSide(color: StoreColors.graphite400)),
+          child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(LucideIcons.bell, size: 13), SizedBox(width: 5), Text('Notify me', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+          ]),
+        )),
+      ]),
+    );
+  }
+}
+
+String _countdown(DateTime availableAt) {
+  final remaining = availableAt.difference(DateTime.now());
+  if (remaining.isNegative) return 'Launching soon';
+  final days = remaining.inDays;
+  final hours = remaining.inHours.remainder(24);
+  final minutes = remaining.inMinutes.remainder(60);
+  if (days > 0) return 'Available in ' + days.toString() + 'd ' + hours.toString() + 'h';
+  if (hours > 0) return 'Available in ' + hours.toString() + 'h ' + minutes.toString() + 'm';
+  return 'Available in ' + minutes.toString() + 'm';
 }
 
 class _ProductBadge extends StatelessWidget {
