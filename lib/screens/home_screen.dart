@@ -9,10 +9,11 @@ import '../models/product.dart';
 import '../state/cart_store.dart';
 import '../widgets/product_card.dart';
 import '../widgets/section_header.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.onShop});
-  final VoidCallback onShop;
+  const HomeScreen({super.key, required this.onShop, required this.onCart});
+  final VoidCallback onShop, onCart;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -22,7 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _error;
   List<StoreCategory> _categories = [];
   List<StoreProduct> _flash = [], _trending = [], _newest = [], _coming = [], _launched = [], _featured = [];
-  List<Map<String,dynamic>> _stores = [];
+  List<Map<String,dynamic>> _verifiedStores = [], _featuredStores = [];
   int _verifiedCount = 0;
   String? _campaignHeadline, _campaignSubheadline;
   bool _campaignLive = false;
@@ -67,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
         return StoreProduct.fromJson({
           'id': item['productId'] ?? item['id'], 'slug': item['slug'], 'name': item['name'],
           'price': item['salePrice'] ?? item['price'], 'previousPrice': item['price'],
-          'currency': '₦', 'stock': 1, 'sellingMethod': 'CHECKOUT',
+          'currency': '₦', 'stock': 0, 'sellingMethod': 'CHECKOUT',
           'images': item['imageUrl'] is String ? [{'url': item['imageUrl'], 'position': 0}] : [],
           'vendor': {'storeName': item['storeName'], 'storeSlug': item['storeSlug'], 'verified': item['verified'] == true},
         });
@@ -80,8 +81,10 @@ class _HomeScreenState extends State<HomeScreen> {
         final item = Map<String,dynamic>.from(e);
         return StoreProduct.fromJson(item['product'] is Map ? Map<String,dynamic>.from(item['product']) : item);
       }).toList();
-      _stores = stores.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList();
-      _verifiedCount = (results[5]['pagination'] is Map ? (results[5]['pagination']['total'] as num?)?.toInt() : null) ?? _stores.length;
+      _verifiedStores = stores.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList();
+      final featuredStoreRaw = results[4]['items'] is List ? results[4]['items'] as List : const [];
+      _featuredStores = featuredStoreRaw.whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList();
+      _verifiedCount = (results[5]['pagination'] is Map ? (results[5]['pagination']['total'] as num?)?.toInt() : null) ?? _verifiedStores.length;
       _campaignLive = campaign['isLive'] == true;
       if (campaign['campaign'] is Map) {
         _campaignHeadline = campaign['campaign']['headline']?.toString();
@@ -111,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
           actions: [
             IconButton(onPressed: widget.onShop, icon: const Icon(LucideIcons.search, size: 21)),
             AnimatedBuilder(animation: CartStore.instance, builder: (_, __) => IconButton(
-              onPressed: () => DefaultTabController.maybeOf(context),
+              onPressed: widget.onCart,
               icon: Badge(isLabelVisible: CartStore.instance.itemCount > 0, label: Text(CartStore.instance.itemCount.toString()), child: const Icon(LucideIcons.shoppingCart, size: 21)),
             )),
             const SizedBox(width: 4),
@@ -137,7 +140,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (_coming.isNotEmpty) SliverToBoxAdapter(child: _productSection('Coming Soon', "Get a first look at what's about to launch", _coming)),
           if (_launched.isNotEmpty) SliverToBoxAdapter(child: _productSection('Just Came In', 'Products that just launched on TTFL Store', _launched)),
           if (_featured.isNotEmpty) SliverToBoxAdapter(child: _productSection('Featured products', 'Hand-picked by TTFL Store', _featured)),
-          if (_stores.isNotEmpty) SliverToBoxAdapter(child: _storeSection()),
+          if (_featuredStores.isNotEmpty) SliverToBoxAdapter(child: _storeSection()),
           if (_trending.isNotEmpty) SliverToBoxAdapter(child: _productSection('Trending now', 'What buyers are viewing most', _trending)),
           if (_newest.isNotEmpty) SliverToBoxAdapter(child: _productSection('New arrivals', 'Freshly listed this week', _newest)),
           SliverToBoxAdapter(child: _sellBanner()),
@@ -158,7 +161,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 18),
         Wrap(spacing: 9, runSpacing: 9, children: [
           FilledButton(style: FilledButton.styleFrom(backgroundColor: StoreColors.ink, foregroundColor: Colors.white), onPressed: widget.onShop, child: const Text('Start shopping')),
-          OutlinedButton(style: OutlinedButton.styleFrom(foregroundColor: StoreColors.ink, side: const BorderSide(color: StoreColors.ink, width: 1.5)), onPressed: () {}, child: const Text('Sell on TTFL Store')),
+          OutlinedButton(style: OutlinedButton.styleFrom(foregroundColor: StoreColors.ink, side: const BorderSide(color: StoreColors.ink, width: 1.5)), onPressed: () => launchUrl(Uri.parse('https://ttflstore.name.ng/sell'), mode: LaunchMode.externalApplication), child: const Text('Sell on TTFL Store')),
         ]),
       ]),
     ),
@@ -166,10 +169,10 @@ class _HomeScreenState extends State<HomeScreen> {
     Container(color: StoreColors.white, padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [const Icon(LucideIcons.badgeCheck, size: 17, color: StoreColors.green), const SizedBox(width: 7), Text(_verifiedCount > 0 ? 'Browse $_verifiedCount verified stores' : 'Browse verified stores', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))]),
       const SizedBox(height: 6),
-      if (_stores.isNotEmpty) ..._stores.take(3).map((store) => Padding(
+      if (_verifiedStores.isNotEmpty) ..._verifiedStores.take(3).map((store) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(children: [
-          CircleAvatar(radius: 19, backgroundColor: StoreColors.cloud100, backgroundImage: store['logoUrl'] is String ? CachedNetworkImageProvider(store['logoUrl'] as String) : null, child: store['logoUrl'] is String ? null : Text((store['storeName'] ?? store['name'] ?? '?').toString().characters.first.toUpperCase())),
+          CircleAvatar(radius: 19, backgroundColor: StoreColors.cloud100, backgroundImage: store['logoUrl'] is String ? CachedNetworkImageProvider(store['logoUrl'] as String) : null, child: store['logoUrl'] is String ? null : Text((store['storeName'] ?? store['name'] ?? '?').toString().isEmpty ? '?' : (store['storeName'] ?? store['name'] ?? '?').toString().substring(0, 1).toUpperCase())),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text((store['storeName'] ?? store['name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
@@ -178,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (store['verified'] == true) const Icon(LucideIcons.badgeCheck, size: 17, color: StoreColors.green),
         ]),
       )),
-      TextButton(onPressed: widget.onShop, child: const Text('Browse stores')),
+      TextButton(onPressed: () => launchUrl(Uri.parse('https://ttflstore.name.ng/stores'), mode: LaunchMode.externalApplication), child: const Text('Browse stores')),
     ])),
   ]);
 
@@ -232,9 +235,10 @@ class _HomeScreenState extends State<HomeScreen> {
     const SectionHeader(title: 'Featured stores', subtitle: 'Stores selected by TTFL Store'),
     SizedBox(height: 112, child: ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16), scrollDirection: Axis.horizontal,
-      itemCount: _stores.length, separatorBuilder: (_, __) => const SizedBox(width: 10),
+      itemCount: _featuredStores.length, separatorBuilder: (_, __) => const SizedBox(width: 10),
       itemBuilder: (_, i) {
-        final store = _stores[i];
+        final featured = _featuredStores[i];
+        final store = featured['vendor'] is Map ? Map<String,dynamic>.from(featured['vendor']) : featured;
         return Container(width: 230, padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: StoreColors.white, border: Border.all(color: StoreColors.line), borderRadius: BorderRadius.circular(9)), child: Row(children: [
           CircleAvatar(radius: 25, backgroundColor: StoreColors.cloud100, backgroundImage: store['logoUrl'] is String ? CachedNetworkImageProvider(store['logoUrl'] as String) : null, child: store['logoUrl'] is String ? null : const Icon(LucideIcons.store)),
           const SizedBox(width: 10), Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -251,6 +255,6 @@ class _HomeScreenState extends State<HomeScreen> {
     const SizedBox(height: 7),
     const Text('Open a store, then get verified so buyers know who they are dealing with.', style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
     const SizedBox(height: 13),
-    FilledButton(style: FilledButton.styleFrom(backgroundColor: StoreColors.danfo, foregroundColor: StoreColors.ink), onPressed: () {}, child: const Text('Start selling')),
+    FilledButton(style: FilledButton.styleFrom(backgroundColor: StoreColors.danfo, foregroundColor: StoreColors.ink), onPressed: () => launchUrl(Uri.parse('https://ttflstore.name.ng/sell'), mode: LaunchMode.externalApplication), child: const Text('Start selling')),
   ]);
 }
