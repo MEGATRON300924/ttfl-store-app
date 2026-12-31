@@ -128,7 +128,7 @@ class _ProductScreenState extends State<ProductScreen> {
               ]))),
             ]),
       bottomNavigationBar: product == null || _loading ? null : SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 10), child: SizedBox(width: double.infinity, child: FilledButton(
-        onPressed: _canCheckout || product.sellingMethod != 'CHECKOUT' ? _buy : null,
+        onPressed: _canCheckout || (product.sellingMethod == 'WHATSAPP' && (product.whatsappNumber?.isNotEmpty ?? false)) || (product.sellingMethod == 'EXTERNAL_LINK' && (product.externalUrl?.isNotEmpty ?? false)) ? _buy : null,
         child: Text(product.comingSoon ? 'Coming Soon' : product.stock <= 0 ? 'Out of stock' : product.sellingMethod == 'WHATSAPP' ? 'Contact seller on WhatsApp' : product.sellingMethod == 'EXTERNAL_LINK' ? 'Buy from seller' : 'Add to cart'),
       )))),
     );
