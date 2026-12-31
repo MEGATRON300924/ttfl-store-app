@@ -55,7 +55,12 @@ class CartStore extends ChangeNotifier {
     }
     await _persist(); notifyListeners();
   }
-  Future<void> updateProduct(CartLine line, StoreProduct product) async {\n    line.product = product;\n    line.quantity = line.quantity.clamp(1, product.stock).toInt();\n    await _persist();\n    notifyListeners();\n  }\n  Future<void> setQuantity(CartLine line, int quantity) async {
+  Future<void> updateProduct(CartLine line, StoreProduct product) async {
+    line.product = product;
+    line.quantity = line.quantity.clamp(1, product.stock).toInt();
+    await _persist();
+    notifyListeners();
+  }\n  Future<void> setQuantity(CartLine line, int quantity) async {
     if (quantity <= 0) { _lines.removeWhere((item) => item.key == line.key); }
     else { line.quantity = quantity.clamp(1, line.product.stock).toInt(); }
     await _persist(); notifyListeners();
