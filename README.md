@@ -1,6 +1,6 @@
 # TTFL Store — Flutter Android app
 
-This repository is being migrated from the previous Expo client to a native Flutter Android application. The Flutter project is at the repository root.
+This branch contains the native Flutter Android replacement. The original Expo client remains preserved on the repository's main branch while the Flutter replacement is validated. The Flutter project is at the repository root.
 
 ## Requirements
 
@@ -28,7 +28,7 @@ https://ttfl-store-backend-af5u.onrender.com
 To override it for a build, pass:
 --dart-define=TTFL_API_URL=https://your-api-origin
 
-Do not place Paystack secret keys in this app. Checkout is initialized and verified by the existing TTFL Store backend. The app only opens the backend-provided Paystack checkout URL and checks the existing order verification endpoint.
+Do not place Paystack secret keys in this app. Checkout is initialized and verified by the existing TTFL Store backend. The app only opens the backend-provided Paystack checkout URL and checks the existing backend payment-status endpoint.
 
 ## Accuracy policy
 
@@ -36,3 +36,10 @@ Do not place Paystack secret keys in this app. Checkout is initialized and verif
 - Do not add demo products, fabricated prices, fabricated stores, fake reviews, or decorative placeholder business content.
 - Use the existing TTFL Store brand assets and Lucide icon family. Missing product photography is represented by a neutral image-state icon, not invented imagery.
 - Payment is not considered successful until the backend reports the order as paid.
+
+
+## Scope
+
+- Notifications are intentionally deferred.
+- The Flutter app reuses the existing product, cart, order, address, authentication and Paystack backend contracts; it does not create a second marketplace or payment system.
+- CI validates the release APK on Linux and runs the exact Windows batch build on a Windows runner.
