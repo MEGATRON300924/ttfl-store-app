@@ -36,7 +36,7 @@ class _ProductScreenState extends State<ProductScreen> {
       final response = await _api.get('/api/products/' + Uri.encodeComponent(widget.slug));
       final raw = response['product'] is Map ? Map<String,dynamic>.from(response['product']) : response;
       final product = StoreProduct.fromJson(raw);
-      if (!mounted) return;
+      if (!mounted) { return; }
       setState(() {
         _product = product;
         _variation = product.variations.isEmpty ? null : product.variations.first;
@@ -53,17 +53,17 @@ class _ProductScreenState extends State<ProductScreen> {
 
   Future<void> _toggleWishlist() async {
     final product = _product;
-    if (product == null) return;
+    if (product == null) { return; }
     if (await SessionStore.instance.accessToken == null) {
       if (!mounted) return;
       await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const LoginScreen()));
       await WishlistStore.instance.load();
-      if (await SessionStore.instance.accessToken == null) return;
+      if (await SessionStore.instance.accessToken == null) { return; }
     }
     try {
       await WishlistStore.instance.toggle(product.id);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error is ApiException ? error.message : 'Could not update your wishlist.')),
       );
     }
@@ -71,7 +71,7 @@ class _ProductScreenState extends State<ProductScreen> {
 
   Future<void> _addToCart({required bool openCart}) async {
     final product = _product;
-    if (product == null || !_canCheckout || _actionBusy) return;
+    if (product == null || !_canCheckout || _actionBusy) { return; }
     setState(() => _actionBusy = true);
     try {
       await CartStore.instance.add(product, quantity: _quantity, variation: _variation);
@@ -84,13 +84,13 @@ class _ProductScreenState extends State<ProductScreen> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added to cart')));
       }
     } finally {
-      if (mounted) setState(() => _actionBusy = false);
+      if (mounted) { setState(() => _actionBusy = false); }
     }
   }
 
   Future<void> _openSellerReferral() async {
     final product = _product;
-    if (product == null || product.sellingMethodUnavailable || _actionBusy) return;
+    if (product == null || product.sellingMethodUnavailable || _actionBusy) { return; }
     setState(() => _actionBusy = true);
     try {
       final response = await _api.post(
@@ -106,11 +106,11 @@ class _ProductScreenState extends State<ProductScreen> {
         throw ApiException('The seller link returned by TTFL Store is invalid.');
       }
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!opened) throw ApiException('Could not open the seller link.');
+      if (!opened) { throw ApiException('Could not open the seller link.'); }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error is ApiException ? error.message : 'Could not open the seller link.')),
-      );
+      ); }
     } finally {
       if (mounted) setState(() => _actionBusy = false);
     }
