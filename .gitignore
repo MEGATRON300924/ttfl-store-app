@@ -12,3 +12,15 @@ android/
 ios/
 dist/
 web-build/
+
+# Flutter build outputs
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.idea/
+*.iml
+android/.gradle/
+android/local.properties
