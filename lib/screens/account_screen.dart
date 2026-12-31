@@ -5,7 +5,6 @@ import '../core/api_client.dart';
 import '../core/session_store.dart';
 import '../core/theme.dart';
 import 'login_screen.dart';
-
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
   @override
@@ -42,7 +41,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Account', style: TextStyle(fontWeight: FontWeight.w900))),
+    appBar: AppBar(title: const Text('Account', style: TextStyle(fontWeight: FontWeight.w900)), actions: [IconButton(onPressed: _load, icon: const Icon(LucideIcons.refreshCw))]),
     body: _loading ? const Center(child: CircularProgressIndicator(color: StoreColors.ink))
       : _user == null ? Center(child: Padding(padding: const EdgeInsets.all(26), child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(LucideIcons.userRound, size: 40, color: StoreColors.graphite400),
@@ -59,14 +58,9 @@ class _AccountScreenState extends State<AccountScreen> {
               Text((_user!['email'] ?? '').toString(), style: const TextStyle(fontSize: 12, color: StoreColors.graphite600)),
             ])),
           ])),
-          const SizedBox(height: 18),
-          _row(LucideIcons.userRound, 'Personal information', null),
-          _row(LucideIcons.mapPin, 'Delivery addresses', null),
-          _row(LucideIcons.heart, 'Wishlist', null),
-          _row(LucideIcons.gift, 'TTFL Rewards', null),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: StoreColors.red))),
           const SizedBox(height: 18),
           OutlinedButton.icon(onPressed: _signOut, icon: const Icon(LucideIcons.logOut), label: const Text('Sign out')),
         ]),
   );
-  Widget _row(IconData icon, String label, VoidCallback? action) => ListTile(leading: Icon(icon, size: 20), title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)), trailing: const Icon(LucideIcons.chevronRight, size: 18), onTap: action);
 }
