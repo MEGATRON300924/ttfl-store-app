@@ -7,7 +7,7 @@ class StoreProduct {
     this.previousPrice, this.description = '', this.imageUrl, this.images = const [],
     this.rating, this.reviewCount = 0, this.vendorName, this.vendorSlug,
     this.vendorVerified = false, this.location, this.categoryName, this.categorySlug,
-    this.comingSoon = false, this.externalUrl, this.whatsappNumber,
+    this.comingSoon = false, this.sponsored = false, this.externalUrl, this.whatsappNumber,
     this.estimatedDeliveryDays, this.variations = const [], this.specifications = const {},
   });
   final String id, slug, name, currency, sellingMethod, description;
@@ -15,7 +15,7 @@ class StoreProduct {
   final double? previousPrice, rating;
   final int stock, reviewCount;
   final String? imageUrl, vendorName, vendorSlug, location, categoryName, categorySlug;
-  final bool vendorVerified, comingSoon;
+  final bool vendorVerified, comingSoon, sponsored;
   final String? externalUrl, whatsappNumber;
   final int? estimatedDeliveryDays;
   final List<String> images;
@@ -58,7 +58,7 @@ class StoreProduct {
       vendorVerified: vendor['verified'] == true,
       location: json['location'] as String? ?? vendor['location'] as String?,
       categoryName: category['name'] as String?, categorySlug: category['slug'] as String?,
-      comingSoon: json['comingSoon'] == true,
+      comingSoon: json['comingSoon'] == true, sponsored: json['sponsored'] == true,
       externalUrl: json['externalUrl'] as String?,
       whatsappNumber: json['whatsappNumber'] as String? ?? vendor['whatsappNumber'] as String?,
       estimatedDeliveryDays: json['estimatedDeliveryDays'] == null
