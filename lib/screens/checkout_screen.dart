@@ -62,7 +62,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       await prefs.setString('ttfl.flutter.deliveryAddress', [_name.text.trim(), _phone.text.trim(), _line1.text.trim(), _line2.text.trim(), _city.text.trim(), _state.text.trim(), _postcode.text.trim(), _country.text.trim().isEmpty ? 'Nigeria' : _country.text.trim()].join('\u001f'));
       final lines = CartStore.instance.lines;
       final response = await _api.post('/api/orders/checkout', auth: true, body: {
-        'items': lines.map((line) => {'productId': line.product.id, 'quantity': line.quantity, if (line.variationKey != null) 'variationKey': line.variationKey}).toList(),
+        'items': lines.map((line) => {'productId': line.product.id, 'quantity': line.quantity, if (line.variationKey != null) 'variantKey': line.variationKey}).toList(),
         'delivery': address,
       });
       final order = response['order'] is Map ? Map<String,dynamic>.from(response['order']) : <String,dynamic>{};
