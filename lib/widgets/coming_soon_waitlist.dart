@@ -74,7 +74,7 @@ class _ComingSoonWaitlistState extends State<ComingSoonWaitlist> {
         const SizedBox(width: 8),
         Text(_count == null ? 'Waitlist count unavailable' : _count.toString() + (_count == 1 ? ' person waiting' : ' people waiting'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
         const Spacer(),
-        if (_joined) const Icon(LucideIcons.checkCircle2, color: StoreColors.green, size: 18),
+        if (_joined) const Icon(LucideIcons.circleCheck, color: StoreColors.green, size: 18),
       ])),
       if (!_open) SizedBox(width: double.infinity, child: Padding(padding: const EdgeInsets.only(top: 12), child: FilledButton.icon(
         onPressed: () => setState(() { _open = true; _error = null; }),
