@@ -7,7 +7,8 @@ import '../widgets/product_card.dart';
 import 'checkout_screen.dart';
 
 class CartScreen extends StatelessWidget {
-  const CartScreen({super.key});
+  const CartScreen({super.key, required this.onShop});
+  final VoidCallback onShop;
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: CartStore.instance,
@@ -21,7 +22,7 @@ class CartScreen extends StatelessWidget {
           const Icon(LucideIcons.shoppingBag, size: 42, color: StoreColors.graphite400),
           const SizedBox(height: 13), const Text('Your cart is empty', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
           const SizedBox(height: 6), const Text('Find something you\'ll love from a verified vendor.', textAlign: TextAlign.center, style: TextStyle(color: StoreColors.graphite600)),
-          const SizedBox(height: 16), FilledButton(onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst), child: const Text('Start shopping')),
+          const SizedBox(height: 16), FilledButton(onPressed: onShop, child: const Text('Start shopping')),
         ])))
         : ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 28), children: [
           ...cart.lines.map((line) => _cartLine(context, line)),
