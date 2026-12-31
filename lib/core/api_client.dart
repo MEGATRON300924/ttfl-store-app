@@ -28,6 +28,8 @@ class ApiClient {
       _send('POST', path, body: body, auth: auth);
   Future<Map<String, dynamic>> patch(String path, {Object? body, bool auth = false}) =>
       _send('PATCH', path, body: body, auth: auth);
+  Future<Map<String, dynamic>> delete(String path, {bool auth = false}) =>
+      _send('DELETE', path, auth: auth);
 
   Future<Map<String, dynamic>> _send(String method, String path,
       {Object? body, bool auth = false, bool retried = false}) async {
