@@ -26,11 +26,11 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> with WidgetsB
   void didChangeAppLifecycleState(AppLifecycleState state) { if (state == AppLifecycleState.resumed) _check(); }
 
   Future<void> _check() async {
-    if (_requestRunning || widget.reference.isEmpty || _status == 'PAID') return;
+    if (_requestRunning || _status == 'PAID') return;\n    if (widget.reference.isEmpty) { if (mounted) setState(() => _checking = false); return; }
     _requestRunning = true;
     _timer?.cancel();
     try {
-      final response = await _api.get('/api/orders/verify/' + Uri.encodeComponent(widget.reference), auth: true);
+      final response = await _api.get('/api/orders/verify/' + Uri.encodeComponent(widget.reference));
       final order = response['order'] is Map ? Map<String,dynamic>.from(response['order']) : response;
       final status = (order['paymentStatus'] ?? order['status'] ?? 'PENDING').toString().toUpperCase();
       if (!mounted) return;
@@ -50,7 +50,7 @@ class _PaymentStatusScreenState extends State<PaymentStatusScreen> with WidgetsB
   @override
   Widget build(BuildContext context) {
     final paid = _status == 'PAID';
-    final failed = ['FAILED','CANCELLED','ABANDONED'].contains(_status);
+    final failed = ['FAILED','CANCELLED','ABANDONED','REFUNDED'].contains(_status);
     final title = paid ? 'Payment confirmed' : failed ? 'Payment not completed' : 'Payment started';
     final copy = paid
       ? 'Your payment has been confirmed and your TTFL order is now moving through the normal order and tracking flow.'
