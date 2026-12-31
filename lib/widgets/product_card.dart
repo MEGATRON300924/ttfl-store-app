@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../core/api_client.dart';
 import '../core/session_store.dart';
 import '../models/product.dart';
@@ -138,7 +139,7 @@ class _ProductCardState extends State<ProductCard> {
                         onTap: _toggleWishlist,
                         child: Padding(
                           padding: const EdgeInsets.all(7),
-                          child: Icon(liked ? LucideIcons.heart : LucideIcons.heart, size: 15, color: liked ? const Color(0xFFE5484D) : StoreColors.graphite700),
+                          child: Icon(liked ? Icons.favorite : LucideIcons.heart, size: 15, color: liked ? const Color(0xFFE5484D) : StoreColors.graphite700),
                         ),
                       ),
                     );
@@ -154,7 +155,7 @@ class _ProductCardState extends State<ProductCard> {
                       color: product.sellingMethod == 'WHATSAPP' ? const Color(0xFF25D366) : Colors.white.withValues(alpha: .95),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(product.sellingMethod == 'WHATSAPP' ? LucideIcons.messageCircle : LucideIcons.externalLink, size: 15, color: product.sellingMethod == 'WHATSAPP' ? Colors.white : StoreColors.graphite700),
+                    child: product.sellingMethod == 'WHATSAPP' ? Padding(padding: const EdgeInsets.all(6), child: SvgPicture.asset('assets/whatsapp.svg', colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn))) : const Icon(LucideIcons.externalLink, size: 15, color: StoreColors.graphite700),
                   ),
                 ),
             ]),
@@ -211,9 +212,9 @@ class _ProductCardState extends State<ProductCard> {
           ] else if (!product.comingSoon && product.sellingMethod == 'WHATSAPP') ...[
             const SizedBox(height: 8),
             SizedBox(width: double.infinity, height: 36, child: FilledButton(
-              onPressed: (product.whatsappNumber?.isNotEmpty ?? false) ? _contactSeller : null,
+              onPressed: (product.whatsappNumber?.isNotEmpty ?? false) ? _contactSeller : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProductScreen(slug: product.slug))),
               style: FilledButton.styleFrom(padding: EdgeInsets.zero, backgroundColor: const Color(0xFF25D366)),
-              child: const Text('Contact seller on WhatsApp', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800)),
+              child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [SizedBox(width: 14, height: 14, child: SvgPicture.asset('assets/whatsapp.svg', colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn))), SizedBox(width: 5), Flexible(child: Text('Contact seller on WhatsApp', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800)))]),
             )),
           ],
         ],
