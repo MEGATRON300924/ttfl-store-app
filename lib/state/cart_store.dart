@@ -32,7 +32,7 @@ class CartLine {
       'description': product.description,
       'imageUrl': product.imageUrl,
       'video': product.videoUrl,
-      'images': product.images.asMap().entries.map((entry) => {'url': entry.value, 'position': entry.key}).toList(),
+      'images': product.media.isNotEmpty ? product.media.map((item) => {'url': item.url, 'position': item.position}).toList() : product.images.asMap().entries.map((entry) => {'url': entry.value, 'position': entry.key}).toList(),
       'avgRating': product.rating,
       'reviewCount': product.reviewCount,
       'vendor': {'storeName': product.vendorName, 'storeSlug': product.vendorSlug, 'verified': product.vendorVerified, 'location': product.location},
