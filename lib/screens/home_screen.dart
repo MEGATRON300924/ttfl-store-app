@@ -256,5 +256,5 @@ class _HomeScreenState extends State<HomeScreen> {
     const Text('Open a store, then get verified so buyers know who they are dealing with.', style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4)),
     const SizedBox(height: 13),
     FilledButton(style: FilledButton.styleFrom(backgroundColor: StoreColors.danfo, foregroundColor: StoreColors.ink), onPressed: () => launchUrl(Uri.parse('https://ttflstore.name.ng/sell'), mode: LaunchMode.externalApplication), child: const Text('Start selling')),
-  ]);
+  ]));
 }
