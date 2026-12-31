@@ -43,7 +43,7 @@ class _ProductScreenState extends State<ProductScreen> {
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) { return; }
       setState(() { _loading = false; _error = error is ApiException ? error.message : 'Could not load this product.'; });
     }
   }
@@ -55,17 +55,21 @@ class _ProductScreenState extends State<ProductScreen> {
     final product = _product;
     if (product == null) { return; }
     if (await SessionStore.instance.accessToken == null) {
-      if (!mounted) return;
-      await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const LoginScreen()));
+      if (!mounted) { return; }
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
       await WishlistStore.instance.load();
       if (await SessionStore.instance.accessToken == null) { return; }
     }
     try {
       await WishlistStore.instance.toggle(product.id);
     } catch (error) {
-      if (mounted) { ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error is ApiException ? error.message : 'Could not update your wishlist.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error is ApiException ? error.message : 'Could not update your wishlist.')),
+        );
+      }
     }
   }
 
@@ -75,13 +79,15 @@ class _ProductScreenState extends State<ProductScreen> {
     setState(() => _actionBusy = true);
     try {
       await CartStore.instance.add(product, quantity: _quantity, variation: _variation);
-      if (!mounted) return;
+      if (!mounted) { return; }
       if (openCart) {
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => CartScreen(onShop: () => Navigator.of(context).pop()),
         ));
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added to cart')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Added to cart')),
+        );
       }
     } finally {
       if (mounted) { setState(() => _actionBusy = false); }
@@ -108,11 +114,13 @@ class _ProductScreenState extends State<ProductScreen> {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened) { throw ApiException('Could not open the seller link.'); }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error is ApiException ? error.message : 'Could not open the seller link.')),
-      ); }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error is ApiException ? error.message : 'Could not open the seller link.')),
+        );
+      }
     } finally {
-      if (mounted) setState(() => _actionBusy = false);
+      if (mounted) { setState(() => _actionBusy = false); }
     }
   }
 
